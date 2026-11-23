@@ -18,6 +18,20 @@ async function origin() {
   return `${proto}://${host}`;
 }
 
+// Under the Consumer Contracts Regulations, buyers of digital content can
+// cancel within 14 days unless they ask for immediate access and acknowledge
+// losing that right before they get it. The tick-box on the site captures
+// that; it's stored on the Stripe payment as the record. Bump the version
+// whenever the terms page changes meaningfully.
+const TERMS_VERSION = "2026-11-23";
+const CHECKOUT_NOTE =
+  "By paying you agree to the MM Academy terms and ask for immediate access, so your 14-day right to cancel ends once access begins.";
+
+function waiverRecord(form: FormData) {
+  if (form.get("waiver") !== "on") return null;
+  return { waiver_accepted_at: new Date().toISOString(), terms_version: TERMS_VERSION };
+}
+
 /** Only allow redirects back into the academy, never to another site. */
 function safeNext(value: FormDataEntryValue | null) {
   const next = String(value || "");
@@ -105,6 +119,8 @@ export async function buyCourse(form: FormData) {
 
   const access = await getStudentAccess(student.id);
   if (course.pricePence === 0 || access.owned.has(course.slug)) redirect(`/academy/${course.slug}/`);
+  const waiver = waiverRecord(form);
+  if (!waiver) redirect(`/academy/${course.slug}/?consent=required#buy`);
 
   const site = await origin();
   const session = await getStripe().checkout.sessions.create({
@@ -120,7 +136,9 @@ export async function buyCourse(form: FormData) {
         },
       },
     ],
-    metadata: { academy_user_id: student.id, course_slug: course.slug },
+    metadata: { academy_user_id: student.id, course_slug: course.slug, ...waiver },
+    payment_intent_data: { metadata: { academy_user_id: student.id, course_slug: course.slug, ...waiver } },
+    custom_text: { submit: { message: CHECKOUT_NOTE } },
     success_url: `${site}/academy/success/?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${site}/academy/${course.slug}/`,
   });
@@ -136,6 +154,8 @@ export async function startMembership(form: FormData) {
 
   const access = await getStudentAccess(student.id);
   if (access.member) redirect("/academy/account/");
+  const waiver = waiverRecord(form);
+  if (!waiver) redirect(`${back}${back.includes("?") ? "&" : "?"}consent=required#membership`);
 
   const site = await origin();
   const priceId = process.env.STRIPE_MEMBERSHIP_PRICE_ID;
@@ -155,8 +175,9 @@ export async function startMembership(form: FormData) {
             },
           },
     ],
-    metadata: { academy_user_id: student.id },
-    subscription_data: { metadata: { academy_user_id: student.id } },
+    metadata: { academy_user_id: student.id, ...waiver },
+    subscription_data: { metadata: { academy_user_id: student.id, ...waiver } },
+    custom_text: { submit: { message: CHECKOUT_NOTE } },
     success_url: `${site}/academy/success/?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${site}${back}`,
   });

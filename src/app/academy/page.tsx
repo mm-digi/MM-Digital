@@ -34,7 +34,7 @@ export default async function AcademyPage({ searchParams }: PageProps<"/academy"
 
         {membershipEnabled() && (
           <div className="mt-12">
-            <MembershipCard member={access.member} next="/academy/" />
+            <MembershipCard member={access.member} next="/academy/" consentMissing={params.consent === "required"} />
           </div>
         )}
 

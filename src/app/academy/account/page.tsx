@@ -25,7 +25,8 @@ const STATUS: Record<string, string> = {
   paused: "Paused",
 };
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: PageProps<"/academy/account">) {
+  const params = await searchParams;
   const student = await getStudent();
   if (!student) redirect("/academy/login/?next=/academy/account/");
   const access = await getStudentAccess(student.id);
@@ -90,7 +91,7 @@ export default async function AccountPage() {
         ) : null}
         {!access.member && membershipEnabled() && (
           <div className="mt-6">
-            <MembershipCard member={false} next="/academy/account/" />
+            <MembershipCard member={false} next="/academy/account/" consentMissing={params.consent === "required"} />
           </div>
         )}
 

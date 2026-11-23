@@ -27,6 +27,22 @@ export function CheckoutUnavailable() {
   );
 }
 
+/** Required before checkout: asks for immediate access and waives the 14-day cancellation right. */
+export function WaiverCheckbox({ missing }: { missing?: boolean }) {
+  return (
+    <label className={`mt-4 flex items-start gap-3 text-left text-xs leading-relaxed ${missing ? "text-red-300" : "text-[#cfcfcf]"}`}>
+      <input type="checkbox" name="waiver" required className="mt-0.5 shrink-0" />
+      <span>
+        I agree to the{" "}
+        <Link href="/academy/terms/" className="text-[#ff808b]" target="_blank">
+          MM Academy terms
+        </Link>{" "}
+        and want access straight away. I understand I lose my 14-day right to cancel once access begins.
+      </span>
+    </label>
+  );
+}
+
 /** Soft prompt for people who'd rather the agency did it for them. */
 export function DoneForYou() {
   return (
@@ -40,9 +56,9 @@ export function DoneForYou() {
   );
 }
 
-export function MembershipCard({ member, next }: { member: boolean; next: string }) {
+export function MembershipCard({ member, next, consentMissing }: { member: boolean; next: string; consentMissing?: boolean }) {
   return (
-    <div className="mm-card flex flex-col gap-4 p-8 md:flex-row md:items-center md:justify-between">
+    <div id="membership" className="mm-card flex flex-col gap-4 p-8 md:flex-row md:items-center md:justify-between">
       <div>
         <span className="eyebrow">Membership</span>
         <h2 className="mt-2 font-serif text-3xl">Every course, one monthly price</h2>
@@ -54,9 +70,10 @@ export function MembershipCard({ member, next }: { member: boolean; next: string
       {member ? (
         <Link className="btn-pink shrink-0" href="/academy/account/">You&rsquo;re a member</Link>
       ) : (
-        <form action={startMembership} className="shrink-0">
+        <form action={startMembership} className="shrink-0 md:max-w-xs">
           <input type="hidden" name="next" value={next} />
-          <button className="btn-pink">Join for {formatPrice(membershipPricePence())}/month</button>
+          <button className="btn-pink w-full">Join for {formatPrice(membershipPricePence())}/month</button>
+          <WaiverCheckbox missing={consentMissing} />
         </form>
       )}
     </div>

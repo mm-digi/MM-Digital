@@ -6,7 +6,7 @@ import { canOpenCourse, getStudentAccess } from "@/lib/academy/access";
 import { formatPrice, getCourse, membershipEnabled, totalMinutes } from "@/lib/academy/courses";
 import { pageMetadata } from "@/lib/seo";
 import { buyCourse } from "../actions";
-import { AcademyBar, CheckoutUnavailable, DoneForYou, MembershipCard } from "../ui";
+import { AcademyBar, CheckoutUnavailable, DoneForYou, MembershipCard, WaiverCheckbox } from "../ui";
 
 export const dynamic = "force-dynamic";
 
@@ -107,9 +107,10 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/a
             <>
               <p className="mt-4 font-serif text-4xl">{formatPrice(course.pricePence)}</p>
               <p className="mt-2 text-sm text-[#cfcfcf]">One-off payment. Lifetime access, yours to keep.</p>
-              <form action={buyCourse} className="mt-6">
+              <form id="buy" action={buyCourse} className="mt-6">
                 <input type="hidden" name="course" value={course.slug} />
                 <button className="btn-pink w-full">Buy this course</button>
+                <WaiverCheckbox missing={query.consent === "required"} />
               </form>
               {!student && (
                 <p className="mt-3 text-center text-xs text-[#cfcfcf]">You&rsquo;ll create a free account first.</p>
@@ -121,7 +122,11 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/a
 
       <section className="mx-auto max-w-6xl px-5 pb-16">
         {!unlocked && course.pricePence > 0 && membershipEnabled() && (
-          <MembershipCard member={access.member} next={`/academy/${course.slug}/`} />
+          <MembershipCard
+            member={access.member}
+            next={`/academy/${course.slug}/`}
+            consentMissing={query.consent === "required"}
+          />
         )}
         <DoneForYou />
       </section>
