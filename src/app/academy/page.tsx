@@ -25,7 +25,7 @@ export default async function AcademyPage({ searchParams }: PageProps<"/academy"
       <AcademyBar student={student} />
       {params.checkout === "unavailable" && <CheckoutUnavailable />}
       <section className="mx-auto max-w-6xl px-5 py-12 sm:py-16">
-        <h1 className="font-serif text-4xl sm:text-6xl">Learn to market your business yourself</h1>
+        <h1 className="text-balance font-serif text-4xl sm:text-6xl">Learn to market your business yourself</h1>
         <p className="mt-5 max-w-2xl text-lg text-[#cfcfcf]">
           Real strategies from a working agency, not theory. Practical, step-by-step courses from the MM Digital
           team that you work through at your own pace. Start with our free course, then buy the ones you need:
@@ -50,7 +50,7 @@ export default async function AcademyPage({ searchParams }: PageProps<"/academy"
                 <li key={course.slug}>
                   <Link
                     href={`/academy/${course.slug}/`}
-                    className="mm-card flex h-full flex-col p-6 text-white no-underline hover:border-[#ff808b]"
+                    className="mm-card box-border flex h-full flex-col p-6 text-white no-underline hover:border-[#ff808b]"
                   >
                     {course.category && <span className="eyebrow">{course.category}</span>}
                     <h3 className="mt-2 font-serif text-2xl">{course.title}</h3>

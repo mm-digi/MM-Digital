@@ -35,7 +35,7 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/a
       <section className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:py-16 lg:grid-cols-[1fr_360px]">
         <div>
           {course.category && <span className="eyebrow">{course.category}</span>}
-          <h1 className="mt-3 font-serif text-4xl sm:text-5xl">{course.title}</h1>
+          <h1 className="mt-3 text-balance font-serif text-4xl sm:text-5xl">{course.title}</h1>
           <p className="mt-5 text-lg text-[#cfcfcf]">{course.description}</p>
 
           <h2 className="mt-12 font-serif text-2xl">What&rsquo;s inside</h2>

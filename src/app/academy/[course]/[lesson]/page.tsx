@@ -44,7 +44,7 @@ export default async function LessonPage({ params }: PageProps<"/academy/[course
         <p className="eyebrow mt-6">
           Lesson {number} of {course.lessons.length}
         </p>
-        <h1 className="mt-2 font-serif text-3xl sm:text-5xl">{lesson.title}</h1>
+        <h1 className="mt-2 text-balance font-serif text-3xl sm:text-5xl">{lesson.title}</h1>
 
         {lesson.video && (
           <div className="mt-8 aspect-video w-full overflow-hidden rounded-2xl bg-white/5">
