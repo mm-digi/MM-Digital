@@ -8,6 +8,9 @@ import { bundlePriceFor, getBundle, getCourse, membershipEnabled, membershipPric
 import { canOpenCourse, getStudentAccess } from "@/lib/academy/access";
 import { getOrCreateCustomer, getStripe, stripeConfigured } from "@/lib/academy/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
+import bcrypt from "bcryptjs";
+import { findUser } from "@/lib/users";
+import { TEAM_BY_EMAIL } from "@/lib/academy/proof";
 
 export type FormState = { error?: string; message?: string };
 
@@ -77,8 +80,40 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const password = String(form.get("password") || "");
   const supabase = await createAcademyClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: "That email and password don't match an account." };
+  if (error && !(await signInWithTeamLogin(email, password))) {
+    return { error: "That email and password don't match an account." };
+  }
   redirect(safeNext(form.get("next")));
+}
+
+/**
+ * MM Digital team members can use their client-portal login for the academy.
+ * If the email and password match a staff login, make sure they have an academy
+ * account (created on first use, with their academy password left untouched if
+ * they already have one) and sign them in with a one-time link that's never
+ * emailed.
+ */
+async function signInWithTeamLogin(email: string, password: string) {
+  const staff = findUser(email);
+  if (!staff || staff.role !== "staff" || !(await bcrypt.compare(password, staff.passwordHash))) return false;
+
+  const db = createAdminClient();
+  const address = staff.username.toLowerCase();
+  const person = TEAM_BY_EMAIL[address];
+  const created = await db.auth.admin.createUser({
+    email: address,
+    email_confirm: true,
+    user_metadata: person ? { full_name: person.name, avatar_url: person.photo } : {},
+  });
+  // "Already registered" is fine: they have an academy account already.
+  if (created.error && created.error.status !== 422 && !/already/i.test(created.error.message)) return false;
+
+  const link = await db.auth.admin.generateLink({ type: "magiclink", email: address });
+  const tokenHash = link.data?.properties?.hashed_token;
+  if (link.error || !tokenHash) return false;
+  const supabase = await createAcademyClient();
+  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
+  return !error;
 }
 
 export async function signOut() {

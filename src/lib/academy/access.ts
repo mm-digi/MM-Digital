@@ -1,4 +1,9 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { findUser } from "@/lib/users";
+
+function isTeamEmail(email: string | undefined) {
+  return !!email && findUser(email)?.role === "staff";
+}
 
 // Statuses that keep a membership's courses unlocked. past_due gives a short
 // grace period while Stripe retries a failed card payment.
@@ -72,7 +77,8 @@ export async function getStudentAccess(student: StudentRef): Promise<StudentAcce
       owned,
       membership,
       member: !!membership && ACTIVE.has(membership.status),
-      supercharged: (grant.data || []).length > 0,
+      // Clients with a grant, and the MM Digital team, get every course.
+      supercharged: (grant.data || []).length > 0 || isTeamEmail(email),
       signedIn: true,
       completed,
     };

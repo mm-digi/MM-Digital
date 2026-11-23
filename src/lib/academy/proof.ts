@@ -10,6 +10,14 @@ export const TEAM = [
   { name: "Natasha Heasman-Langley", role: "Campaigns Manager", photo: "/team/natasha-heasman.jpg" },
 ];
 
+/** Team members by their login email, used to set up their academy profile. */
+export const TEAM_BY_EMAIL: Record<string, { name: string; photo: string }> = {
+  "maximilian@mm-digi.co.uk": TEAM[0],
+  "tash@mm-digi.co.uk": TEAM[1],
+  "mariette@mm-digi.co.uk": TEAM[2],
+  "natasha@mm-digi.co.uk": TEAM[3],
+};
+
 export const CLIENT_LOGOS = [
   { name: "Waldron’s Patisserie", src: "/logos/marquee/waldrons.webp" },
   { name: "Auric Performance", src: "/logos/marquee/auric-performance.webp" },
