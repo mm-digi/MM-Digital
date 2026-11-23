@@ -98,3 +98,22 @@ footer img {
   background: rgba(255, 128, 139, 0.06);
 }
 .academy-lesson .task > :last-child { margin-bottom: 0; }
+
+/* Secondary outlined button (academy) */
+.btn-outline {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-weight: 700;
+  font-family: "Glacial Indifference", Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-outline:hover { border-color: #ff808b; color: #ff808b; }

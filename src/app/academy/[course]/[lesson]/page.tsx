@@ -69,7 +69,7 @@ export default async function LessonPage({ params }: PageProps<"/academy/[course
             <input type="hidden" name="course" value={course.slug} />
             <input type="hidden" name="lesson" value={lesson.slug} />
             <input type="hidden" name="done" value={complete ? "0" : "1"} />
-            <button className={complete ? "rounded-full border border-white/30 px-6 py-3 text-white" : "btn-pink"}>
+            <button className={complete ? "btn-outline" : "btn-pink"}>
               {complete ? "✓ Completed (undo)" : "Mark lesson complete"}
             </button>
           </form>

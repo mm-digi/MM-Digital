@@ -96,7 +96,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/academy/
         )}
 
         <form action={signOut} className="mt-14">
-          <button className="text-sm text-[#cfcfcf] underline">Sign out</button>
+          <button className="btn-outline">Sign out</button>
         </form>
       </section>
     </>
