@@ -4,7 +4,7 @@ import { getStudent } from "@/lib/academy/supabase";
 import { getStudentAccess } from "@/lib/academy/access";
 import { formatPrice, listCourses, membershipEnabled, totalMinutes } from "@/lib/academy/courses";
 import { pageMetadata } from "@/lib/seo";
-import { AcademyBar, CheckoutUnavailable, DoneForYou, MembershipCard } from "./ui";
+import { AcademyBar, CheckoutUnavailable, CourseCover, DoneForYou, MembershipCard } from "./ui";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +52,7 @@ export default async function AcademyPage({ searchParams }: PageProps<"/academy"
                     href={`/academy/${course.slug}/`}
                     className="mm-card box-border flex h-full flex-col p-6 text-white no-underline hover:border-[#ff808b]"
                   >
+                    <CourseCover course={course} className="mb-5 aspect-[4/3] w-full p-6" />
                     {course.category && <span className="eyebrow">{course.category}</span>}
                     <h3 className="mt-2 font-serif text-2xl">{course.title}</h3>
                     <p className="mt-3 flex-1 text-[#cfcfcf]">{course.summary}</p>

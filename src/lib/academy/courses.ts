@@ -19,6 +19,8 @@ export type Lesson = {
 export type Course = {
   slug: string;
   title: string;
+  /** Result-led line for the top of the sales page. */
+  headline?: string;
   summary: string;
   description: string;
   pricePence: number;
@@ -26,6 +28,13 @@ export type Course = {
   category?: string;
   /** Unpublished courses only show on the local dev server. */
   published: boolean;
+  /** "This course is for you if..." points. */
+  forWho?: string[];
+  /** What students finish the course with. */
+  outcomes?: { title: string; text: string }[];
+  faq?: { q: string; a: string }[];
+  /** Set automatically when public/academy/covers/<slug>.webp exists. */
+  cover?: string;
   lessons: Lesson[];
 };
 
@@ -35,7 +44,9 @@ function readCourse(slug: string): Course | null {
   const file = path.join(ROOT, slug, "course.json");
   if (!fs.existsSync(file)) return null;
   const data = JSON.parse(fs.readFileSync(file, "utf8")) as Omit<Course, "slug">;
-  return { ...data, slug, published: data.published !== false, lessons: data.lessons || [] };
+  const coverFile = path.join(process.cwd(), "public", "academy", "covers", `${slug}.webp`);
+  const cover = fs.existsSync(coverFile) ? `/academy/covers/${slug}.webp` : undefined;
+  return { ...data, slug, cover, published: data.published !== false, lessons: data.lessons || [] };
 }
 
 function visible(course: Course) {

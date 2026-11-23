@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { signOut, startMembership } from "./actions";
 import { Avatar, avatarUrl, studentName } from "./avatar";
-import { formatPrice, membershipPricePence } from "@/lib/academy/courses";
+import { formatPrice, membershipPricePence, type Course } from "@/lib/academy/courses";
 
 export function AcademyBar({ student }: { student: User | null }) {
   return (
@@ -40,6 +40,23 @@ export function CheckoutUnavailable() {
     <p className="mx-auto mt-6 max-w-6xl px-5 text-red-400">
       Payments aren&rsquo;t switched on yet. Please check back soon.
     </p>
+  );
+}
+
+/** Course artwork on a soft pink glow. Falls back to the course initial. */
+export function CourseCover({ course, className = "" }: { course: Course; className?: string }) {
+  return (
+    <div
+      className={`box-border flex items-center justify-center overflow-hidden rounded-[28px] border border-white/10 p-8 ${className}`}
+      style={{ background: "radial-gradient(circle at 50% 40%, rgba(255,128,139,0.35), rgba(255,128,139,0.06) 60%, rgba(255,255,255,0.02))" }}
+    >
+      {course.cover ? (
+        // eslint-disable-next-line @next/next/no-img-element -- local course artwork
+        <img src={course.cover} alt="" className="max-h-full max-w-full object-contain drop-shadow-[0_20px_30px_rgba(0,0,0,0.45)]" />
+      ) : (
+        <span className="font-serif text-7xl text-[#ff808b]">{course.title[0]}</span>
+      )}
+    </div>
   );
 }
 
