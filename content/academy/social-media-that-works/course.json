@@ -1,0 +1,47 @@
+{
+  "title": "Social Media That Works",
+  "category": "Social media",
+  "level": "Beginner",
+  "summary": "What to post, how often, and how to grow a following that turns into customers.",
+  "description": "A practical guide to running your business's social media without it taking over your week. Pick the right platforms, plan content that people actually engage with, stay consistent with simple scheduling and grow a following of the right people.",
+  "pricePence": 3900,
+  "published": false,
+  "lessons": [
+    {
+      "slug": "choosing-the-right-platforms",
+      "title": "Choosing the right platforms",
+      "minutes": 10,
+      "preview": true
+    },
+    {
+      "slug": "what-to-post-content-pillars",
+      "title": "What to post: content pillars",
+      "minutes": 10
+    },
+    {
+      "slug": "writing-posts-that-get-engagement",
+      "title": "Writing posts that get engagement",
+      "minutes": 10
+    },
+    {
+      "slug": "photos-and-short-video-on-a-phone",
+      "title": "Photos and short video on a phone",
+      "minutes": 10
+    },
+    {
+      "slug": "planning-and-scheduling-your-month",
+      "title": "Planning and scheduling your month",
+      "minutes": 10
+    },
+    {
+      "slug": "growing-your-following",
+      "title": "Growing your following",
+      "minutes": 10
+    },
+    {
+      "slug": "measuring-what-works",
+      "title": "Measuring what works",
+      "minutes": 10
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "title": "Marketing Foundations",
+  "category": "Free course",
+  "level": "Beginner",
+  "summary": "Start here. What marketing really is, who you're talking to, what to say and where to say it.",
+  "description": "Our free starting point for business owners who want to do their own marketing. You'll work out exactly who your customers are, write a message that makes them pick you, choose the right channels for your budget and set simple goals so you know what's working. Each lesson ends with a short task, so by the end you'll have a one-page marketing plan for your business.",
+  "pricePence": 0,
+  "published": true,
+  "lessons": [
+    {
+      "slug": "what-marketing-really-is",
+      "title": "What marketing really is",
+      "minutes": 8,
+      "preview": true
+    },
+    {
+      "slug": "know-your-customer",
+      "title": "Know your customer",
+      "minutes": 12
+    },
+    {
+      "slug": "your-message",
+      "title": "Finding your message",
+      "minutes": 12
+    },
+    {
+      "slug": "choosing-your-channels",
+      "title": "Choosing your channels",
+      "minutes": 14
+    },
+    {
+      "slug": "your-one-page-plan",
+      "title": "Your one-page marketing plan",
+      "minutes": 10
+    }
+  ]
+}

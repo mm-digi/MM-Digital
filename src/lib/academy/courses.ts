@@ -1,0 +1,104 @@
+import fs from "node:fs";
+import path from "node:path";
+
+// Each course is a folder in content/academy/<course-slug>/ holding a
+// course.json (title, price, lesson list) and one HTML file per lesson in
+// lessons/<lesson-slug>.html. Lesson HTML is only ever read on the server,
+// after the student's access has been checked.
+
+export type Lesson = {
+  slug: string;
+  title: string;
+  minutes?: number;
+  /** Free to watch without buying, to give people a taste. */
+  preview?: boolean;
+  /** Embed URL for the lesson video (Vimeo, Bunny, Mux or YouTube embed link). */
+  video?: string;
+};
+
+export type Course = {
+  slug: string;
+  title: string;
+  summary: string;
+  description: string;
+  pricePence: number;
+  level?: string;
+  category?: string;
+  /** Unpublished courses only show on the local dev server. */
+  published: boolean;
+  lessons: Lesson[];
+};
+
+const ROOT = path.join(process.cwd(), "content", "academy");
+
+function readCourse(slug: string): Course | null {
+  const file = path.join(ROOT, slug, "course.json");
+  if (!fs.existsSync(file)) return null;
+  const data = JSON.parse(fs.readFileSync(file, "utf8")) as Omit<Course, "slug">;
+  return { ...data, slug, published: data.published !== false, lessons: data.lessons || [] };
+}
+
+function visible(course: Course) {
+  return course.published || process.env.NODE_ENV !== "production";
+}
+
+export function listCourses(): Course[] {
+  if (!fs.existsSync(ROOT)) return [];
+  return fs
+    .readdirSync(ROOT, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => readCourse(entry.name))
+    .filter((course): course is Course => !!course && visible(course))
+    // Free courses first: they're the front door.
+    .sort((a, b) => Number(a.pricePence > 0) - Number(b.pricePence > 0) || a.title.localeCompare(b.title, "en-GB"));
+}
+
+export function getCourse(slug: string): Course | null {
+  if (!/^[a-z0-9-]+$/.test(slug)) return null;
+  const course = readCourse(slug);
+  return course && visible(course) ? course : null;
+}
+
+export function getLesson(course: Course, lessonSlug: string) {
+  const index = course.lessons.findIndex((lesson) => lesson.slug === lessonSlug);
+  if (index === -1) return null;
+  return {
+    lesson: course.lessons[index],
+    previous: course.lessons[index - 1] || null,
+    next: course.lessons[index + 1] || null,
+    number: index + 1,
+  };
+}
+
+export function readLessonHtml(courseSlug: string, lessonSlug: string) {
+  if (!/^[a-z0-9-]+$/.test(courseSlug) || !/^[a-z0-9-]+$/.test(lessonSlug)) return "";
+  const file = path.join(ROOT, courseSlug, "lessons", `${lessonSlug}.html`);
+  return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+}
+
+export function formatPrice(pence: number) {
+  if (pence === 0) return "Free";
+  return new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    minimumFractionDigits: pence % 100 === 0 ? 0 : 2,
+  }).format(pence / 100);
+}
+
+export function totalMinutes(course: Course) {
+  return course.lessons.reduce((sum, lesson) => sum + (lesson.minutes || 0), 0);
+}
+
+/**
+ * The membership is built but stays hidden until ACADEMY_MEMBERSHIP=on, so it
+ * can launch once there's a library worth subscribing to.
+ */
+export function membershipEnabled() {
+  return process.env.ACADEMY_MEMBERSHIP === "on";
+}
+
+/** Membership price shown on the site. Set ACADEMY_MEMBERSHIP_PRICE_PENCE to change it. */
+export function membershipPricePence() {
+  const value = Number(process.env.ACADEMY_MEMBERSHIP_PRICE_PENCE);
+  return Number.isFinite(value) && value > 0 ? value : 1900;
+}

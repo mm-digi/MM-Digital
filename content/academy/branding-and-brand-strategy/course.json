@@ -1,0 +1,42 @@
+{
+  "title": "Branding & Brand Strategy",
+  "category": "Branding",
+  "level": "Beginner",
+  "summary": "Find your voice, look and position so people remember you and choose you.",
+  "description": "Build a brand that makes your business instantly recognisable and easy to choose. Define what you stand for and who you're for, find your tone of voice, pull together a consistent visual identity and put it all into simple brand guidelines.",
+  "pricePence": 3900,
+  "published": false,
+  "lessons": [
+    {
+      "slug": "what-a-brand-really-is",
+      "title": "What a brand really is",
+      "minutes": 10,
+      "preview": true
+    },
+    {
+      "slug": "positioning-who-you-re-for",
+      "title": "Positioning: who you're for",
+      "minutes": 10
+    },
+    {
+      "slug": "your-brand-story-and-values",
+      "title": "Your brand story and values",
+      "minutes": 10
+    },
+    {
+      "slug": "finding-your-tone-of-voice",
+      "title": "Finding your tone of voice",
+      "minutes": 10
+    },
+    {
+      "slug": "logo-colours-and-fonts",
+      "title": "Logo, colours and fonts",
+      "minutes": 10
+    },
+    {
+      "slug": "creating-simple-brand-guidelines",
+      "title": "Creating simple brand guidelines",
+      "minutes": 10
+    }
+  ]
+}

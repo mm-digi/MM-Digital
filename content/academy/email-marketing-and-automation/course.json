@@ -1,0 +1,47 @@
+{
+  "title": "Email Marketing & Automation",
+  "category": "Email marketing",
+  "level": "Beginner",
+  "summary": "Build a list, write emails people open and set up simple automations.",
+  "description": "Email is still the cheapest way to win repeat business. Learn how to grow a list of people who want to hear from you, write emails that get opened and clicked, and set up automations like a welcome series that sell for you while you work.",
+  "pricePence": 3900,
+  "published": false,
+  "lessons": [
+    {
+      "slug": "why-email-still-wins",
+      "title": "Why email still wins",
+      "minutes": 10,
+      "preview": true
+    },
+    {
+      "slug": "growing-your-list",
+      "title": "Growing your list",
+      "minutes": 10
+    },
+    {
+      "slug": "choosing-an-email-platform",
+      "title": "Choosing an email platform",
+      "minutes": 10
+    },
+    {
+      "slug": "writing-emails-people-open",
+      "title": "Writing emails people open",
+      "minutes": 10
+    },
+    {
+      "slug": "your-welcome-series",
+      "title": "Your welcome series",
+      "minutes": 10
+    },
+    {
+      "slug": "simple-automations-that-sell",
+      "title": "Simple automations that sell",
+      "minutes": 10
+    },
+    {
+      "slug": "measuring-and-improving",
+      "title": "Measuring and improving",
+      "minutes": 10
+    }
+  ]
+}
