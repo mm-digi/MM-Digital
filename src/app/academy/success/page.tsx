@@ -26,20 +26,26 @@ export default async function SuccessPage({ searchParams }: PageProps<"/academy/
   await fulfilCheckout(session);
 
   const course = session.metadata?.course_slug ? getCourse(session.metadata.course_slug) : null;
+  const bundleCourses = (session.metadata?.bundle_courses || "")
+    .split(",")
+    .map((slug) => getCourse(slug))
+    .filter((c) => !!c);
+  const isBundle = bundleCourses.length > 0;
+
+  const heading = course ? "The course is yours" : isBundle ? "Your courses are ready" : "Welcome to the membership";
+  const message = course
+    ? `${course.title} is now in your account, for good.`
+    : isBundle
+      ? `${bundleCourses.map((c) => c!.title).join(", ")} ${bundleCourses.length === 1 ? "is" : "are"} now in your account, for good.`
+      : "Every course in the academy is now unlocked.";
 
   return (
     <>
       <AcademyBar student={student} />
       <section className="mx-auto max-w-2xl px-5 py-16 text-center sm:py-24">
         <span className="eyebrow">Payment received</span>
-        <h1 className="mt-3 font-serif text-4xl sm:text-5xl">
-          {course ? "The course is yours" : "Welcome to the membership"}
-        </h1>
-        <p className="mt-5 text-lg text-[#cfcfcf]">
-          {course
-            ? `${course.title} is now in your account, for good.`
-            : "Every course in the academy is now unlocked."}
-        </p>
+        <h1 className="mt-3 font-serif text-4xl sm:text-5xl">{heading}</h1>
+        <p className="mt-5 text-lg text-[#cfcfcf]">{message}</p>
         <Link className="btn-pink mt-8" href={course ? `/academy/${course.slug}/` : "/academy/account/"}>
           {course ? "Start the course" : "Go to my courses"}
         </Link>

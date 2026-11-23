@@ -2,10 +2,10 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getStudent } from "@/lib/academy/supabase";
 import { getStudentAccess } from "@/lib/academy/access";
-import { formatPrice, listCourses, membershipEnabled, totalMinutes, type Course } from "@/lib/academy/courses";
+import { formatPrice, listBundles, listCourses, membershipEnabled, totalMinutes, type Course } from "@/lib/academy/courses";
 import { GOOGLE_RATING } from "@/lib/academy/proof";
 import { pageMetadata } from "@/lib/seo";
-import { AcademyBar, CheckoutUnavailable, CourseCover, DoneForYou, MembershipCard } from "./ui";
+import { AcademyBar, BundleCard, CheckoutUnavailable, CourseCover, DoneForYou, MembershipCard } from "./ui";
 import { AgencyProof, Faq } from "./sections";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +52,7 @@ export default async function AcademyPage({ searchParams }: PageProps<"/academy"
   const freeCourse = courses.find((c) => c.pricePence === 0);
   const paid = courses.filter((c) => c.pricePence > 0);
   const collage = paid.filter((c) => c.cover).slice(0, 3);
+  const bundles = listBundles();
   const freeHref = freeCourse
     ? student
       ? `/academy/${freeCourse.slug}/`
@@ -184,6 +185,21 @@ export default async function AcademyPage({ searchParams }: PageProps<"/academy"
           </ul>
         )}
       </section>
+
+      {bundles.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 pb-12">
+          {bundles.map((bundle) => (
+            <BundleCard
+              key={bundle.slug}
+              bundle={bundle}
+              owned={access.owned}
+              next="/academy/"
+              consentMissing={params.consent === "required"}
+              signedIn={!!student}
+            />
+          ))}
+        </section>
+      )}
 
       {/* Why */}
       <section className="mx-auto max-w-6xl px-5 py-6">

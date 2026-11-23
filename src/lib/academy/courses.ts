@@ -144,3 +144,54 @@ export function fileKind(file: string) {
   const ext = path.extname(file).toLowerCase();
   return ext === ".xlsx" ? "Spreadsheet" : ext === ".docx" ? "Word document" : ext === ".pdf" ? "PDF" : "File";
 }
+
+// ---------------------------------------------------------------- Bundles
+
+/** Several courses sold together for less. Defined in content/academy/bundles.json. */
+export type Bundle = {
+  slug: string;
+  title: string;
+  headline?: string;
+  pricePence: number;
+  courses: Course[];
+};
+
+type BundleFile = { slug: string; title: string; headline?: string; pricePence: number; courses: string[] }[];
+
+function readBundles(): Bundle[] {
+  const file = path.join(ROOT, "bundles.json");
+  if (!fs.existsSync(file)) return [];
+  const raw = JSON.parse(fs.readFileSync(file, "utf8")) as BundleFile;
+  return raw
+    .map((b) => ({ ...b, courses: b.courses.map((slug) => getCourse(slug)) }))
+    // Only offer a bundle when every course in it is visible (so drafts keep it hidden on the live site).
+    .filter((b): b is Bundle => b.courses.length > 1 && b.courses.every(Boolean));
+}
+
+export function listBundles() {
+  return readBundles();
+}
+
+export function getBundle(slug: string) {
+  return readBundles().find((b) => b.slug === slug) || null;
+}
+
+/** What the courses would cost bought one by one. */
+export function bundleFullPrice(bundle: Bundle) {
+  return bundle.courses.reduce((sum, c) => sum + c.pricePence, 0);
+}
+
+/**
+ * What this student pays for the bundle. Courses they already own are taken
+ * off at their normal price, so nobody pays twice for the same course.
+ */
+export function bundlePriceFor(bundle: Bundle, owned: Set<string>) {
+  const ownedCourses = bundle.courses.filter((c) => owned.has(c.slug));
+  const remaining = bundle.courses.filter((c) => !owned.has(c.slug));
+  const credit = ownedCourses.reduce((sum, c) => sum + c.pricePence, 0);
+  const remainingFull = remaining.reduce((sum, c) => sum + c.pricePence, 0);
+  const price = Math.min(remainingFull, bundle.pricePence - credit);
+  // Only worth offering when it costs something and saves money against buying the rest one by one.
+  const offer = remaining.length > 1 && price > 0 && price < remainingFull;
+  return { price, credit, remaining, remainingFull, offer };
+}

@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAcademyClient, getStudent } from "@/lib/academy/supabase";
-import { getCourse, membershipEnabled, membershipPricePence } from "@/lib/academy/courses";
+import { bundlePriceFor, getBundle, getCourse, membershipEnabled, membershipPricePence } from "@/lib/academy/courses";
 import { canOpenCourse, getStudentAccess } from "@/lib/academy/access";
 import { getOrCreateCustomer, getStripe, stripeConfigured } from "@/lib/academy/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -141,6 +141,48 @@ export async function buyCourse(form: FormData) {
     custom_text: { submit: { message: CHECKOUT_NOTE } },
     success_url: `${site}/academy/success/?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${site}/academy/${course.slug}/`,
+  });
+  redirect(session.url!);
+}
+
+export async function buyBundle(form: FormData) {
+  const bundle = getBundle(String(form.get("bundle") || ""));
+  const back = safeNext(form.get("next"));
+  if (!bundle) redirect("/academy/");
+  const student = await getStudent();
+  if (!student) redirect(`/academy/login/?mode=signup&next=${encodeURIComponent(back)}`);
+  if (!stripeConfigured()) redirect(`${back}${back.includes("?") ? "&" : "?"}checkout=unavailable`);
+
+  const access = await getStudentAccess(student.id);
+  const { price, remaining, offer } = bundlePriceFor(bundle, access.owned);
+  if (!offer) redirect(back);
+  const waiver = waiverRecord(form);
+  if (!waiver) redirect(`${back}${back.includes("?") ? "&" : "?"}consent=required#bundle`);
+
+  const site = await origin();
+  const courses = remaining.map((c) => c.slug).join(",");
+  const metadata = { academy_user_id: student.id, bundle_slug: bundle.slug, bundle_courses: courses, ...waiver };
+  const session = await getStripe().checkout.sessions.create({
+    mode: "payment",
+    customer: await getOrCreateCustomer(student.id, student.email),
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: "gbp",
+          unit_amount: price,
+          product_data: {
+            name: `MM Academy: ${bundle.title}`,
+            description: remaining.map((c) => c.title).join(", "),
+          },
+        },
+      },
+    ],
+    metadata,
+    payment_intent_data: { metadata },
+    custom_text: { submit: { message: CHECKOUT_NOTE } },
+    success_url: `${site}/academy/success/?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${site}${back}`,
   });
   redirect(session.url!);
 }

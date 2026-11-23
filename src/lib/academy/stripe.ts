@@ -72,17 +72,22 @@ export async function fulfilCheckout(session: Stripe.Checkout.Session) {
 
   if (session.mode === "payment" && session.payment_status === "paid") {
     const courseSlug = session.metadata?.course_slug;
-    if (!courseSlug) return;
+    // A bundle lists its courses (the ones the student didn't already own) in metadata.
+    const bundleCourses = (session.metadata?.bundle_courses || "").split(",").filter(Boolean);
+    const slugs = courseSlug ? [courseSlug] : bundleCourses;
+    if (!slugs.length) return;
+    const share = session.amount_total != null ? Math.round(session.amount_total / slugs.length) : null;
     await createAdminClient()
       .from("academy_purchases")
       .upsert(
-        {
+        slugs.map((slug) => ({
           user_id: userId,
-          course_slug: courseSlug,
-          stripe_checkout_session_id: session.id,
-          amount_pence: session.amount_total,
+          course_slug: slug,
+          // The session id is unique per row, so bundle rows add the course to it.
+          stripe_checkout_session_id: courseSlug ? session.id : `${session.id}:${slug}`,
+          amount_pence: courseSlug ? session.amount_total : share,
           currency: session.currency || "gbp",
-        },
+        })),
         { onConflict: "user_id,course_slug", ignoreDuplicates: true },
       );
   }

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
-import { signOut, startMembership } from "./actions";
+import { buyBundle, signOut, startMembership } from "./actions";
 import { Avatar, avatarUrl, studentName } from "./avatar";
-import { formatPrice, membershipPricePence, type Course } from "@/lib/academy/courses";
+import { bundleFullPrice, bundlePriceFor, formatPrice, membershipPricePence, type Bundle, type Course } from "@/lib/academy/courses";
 
 export function AcademyBar({ student }: { student: User | null }) {
   return (
@@ -40,6 +40,74 @@ export function CheckoutUnavailable() {
     <p className="mx-auto mt-6 max-w-6xl px-5 text-red-400">
       Payments aren&rsquo;t switched on yet. Please check back soon.
     </p>
+  );
+}
+
+/** "Best value" card for a course bundle, priced for this student. */
+export function BundleCard({
+  bundle,
+  owned,
+  next,
+  consentMissing,
+  signedIn,
+}: {
+  bundle: Bundle;
+  owned: Set<string>;
+  next: string;
+  consentMissing?: boolean;
+  signedIn: boolean;
+}) {
+  const { price, credit, remaining, offer } = bundlePriceFor(bundle, owned);
+  if (!offer) return null;
+  const full = bundleFullPrice(bundle);
+  const fresh = credit === 0;
+  return (
+    <div id="bundle" className="box-border scroll-mt-32 rounded-[28px] border border-[#ff808b] p-8 sm:p-10" style={{ background: "linear-gradient(135deg, rgba(255,128,139,0.16), rgba(255,255,255,0.02))" }}>
+      <div className="grid items-center gap-8 md:grid-cols-[1fr_300px]">
+        <div>
+          <span className="eyebrow">Best value</span>
+          <h2 className="mt-2 font-serif text-3xl sm:text-4xl">{bundle.title}</h2>
+          {bundle.headline && <p className="mt-3 text-lg text-[#e6e6e6]">{bundle.headline}</p>}
+          <ul className="mt-6 grid list-none gap-3 p-0 sm:grid-cols-2">
+            {bundle.courses.map((c) => (
+              <li key={c.slug} className="flex items-center gap-3">
+                {c.cover ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- local course artwork
+                  <img src={c.cover} alt="" style={{ width: 44, height: 44 }} className="shrink-0 object-contain" />
+                ) : null}
+                <span className={owned.has(c.slug) ? "text-[#cfcfcf] line-through" : "text-white"}>{c.title}</span>
+                {owned.has(c.slug) && <span className="text-xs text-[#cfcfcf]">(yours already)</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mm-card box-border p-6 text-center">
+          {fresh ? (
+            <>
+              <p className="text-sm text-[#cfcfcf] line-through">{formatPrice(full)} separately</p>
+              <p className="font-serif text-5xl">{formatPrice(price)}</p>
+              <p className="mt-1 font-bold text-[#ff808b]">Save {formatPrice(full - price)}</p>
+            </>
+          ) : (
+            <>
+              <p className="font-serif text-5xl">{formatPrice(price)}</p>
+              <p className="mt-2 text-sm text-[#cfcfcf]">
+                for your other {remaining.length} courses. We&rsquo;ve taken off the {formatPrice(credit)} you&rsquo;ve already paid.
+              </p>
+            </>
+          )}
+          <form action={buyBundle} className="mt-5">
+            <input type="hidden" name="bundle" value={bundle.slug} />
+            <input type="hidden" name="next" value={next} />
+            <button className="btn-pink w-full">
+              {fresh ? `Get all ${bundle.courses.length} courses` : `Get the other ${remaining.length}`}
+            </button>
+            <WaiverCheckbox missing={consentMissing} />
+          </form>
+          {!signedIn && <p className="mt-3 text-xs text-[#cfcfcf]">You&rsquo;ll create a free account first.</p>}
+        </div>
+      </div>
+    </div>
   );
 }
 

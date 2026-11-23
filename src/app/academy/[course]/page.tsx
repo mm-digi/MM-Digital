@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStudent } from "@/lib/academy/supabase";
 import { canOpenCourse, getStudentAccess } from "@/lib/academy/access";
-import { formatPrice, getCourse, membershipEnabled, totalMinutes } from "@/lib/academy/courses";
+import { formatPrice, getCourse, listBundles, membershipEnabled, totalMinutes } from "@/lib/academy/courses";
 import { GOOGLE_RATING } from "@/lib/academy/proof";
 import { AgencyProof, Faq, Templates } from "../sections";
 import { pageMetadata } from "@/lib/seo";
 import { buyCourse } from "../actions";
-import { AcademyBar, CheckoutUnavailable, CourseCover, DoneForYou, MembershipCard, WaiverCheckbox } from "../ui";
+import { AcademyBar, BundleCard, CheckoutUnavailable, CourseCover, DoneForYou, MembershipCard, WaiverCheckbox } from "../ui";
 
 export const dynamic = "force-dynamic";
 
@@ -228,6 +228,21 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/a
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pb-16">
+        {!unlocked &&
+          !free &&
+          listBundles()
+            .filter((b) => b.courses.some((c) => c.slug === course.slug))
+            .map((bundle) => (
+              <div key={bundle.slug} className="mb-6">
+                <BundleCard
+                  bundle={bundle}
+                  owned={access.owned}
+                  next={`/academy/${course.slug}/`}
+                  consentMissing={query.consent === "required"}
+                  signedIn={!!student}
+                />
+              </div>
+            ))}
         {!unlocked && !free && membershipEnabled() && (
           <MembershipCard member={access.member} next={`/academy/${course.slug}/`} consentMissing={query.consent === "required"} />
         )}
