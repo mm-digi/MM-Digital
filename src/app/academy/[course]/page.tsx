@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { getStudent } from "@/lib/academy/supabase";
 import { canOpenCourse, getStudentAccess } from "@/lib/academy/access";
 import { formatPrice, getCourse, membershipEnabled, totalMinutes } from "@/lib/academy/courses";
-import { CLIENT_LOGOS, GOOGLE_RATING, REVIEWS, TEAM } from "@/lib/academy/proof";
+import { GOOGLE_RATING } from "@/lib/academy/proof";
+import { AgencyProof, Faq } from "../sections";
 import { pageMetadata } from "@/lib/seo";
 import { buyCourse } from "../actions";
 import { AcademyBar, CheckoutUnavailable, CourseCover, DoneForYou, MembershipCard, WaiverCheckbox } from "../ui";
@@ -154,61 +155,8 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/a
           </ol>
           <p className="mt-4 text-sm text-[#cfcfcf]">Every lesson ends with a practical task, so you build as you learn.</p>
 
-          <h2 className="mt-14 font-serif text-3xl">From a working agency, not a classroom</h2>
-          <p className="mt-4 text-[#cfcfcf]">
-            MM Digital is an Exeter marketing agency. We run social media, ads, branding and email for businesses every
-            day. These courses share the exact approach we use for clients, written so you can do it yourself.
-          </p>
-          <ul className="mt-6 grid list-none gap-5 p-0 sm:grid-cols-2">
-            {TEAM.map((person) => (
-              <li key={person.name} className="flex items-center gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element -- local team photo */}
-                <img src={person.photo} alt="" className="h-14 w-14 rounded-full object-cover" />
-                <span>
-                  <span className="block font-bold text-white">{person.name}</span>
-                  <span className="block text-sm text-[#cfcfcf]">{person.role}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-8 text-xs uppercase tracking-[0.18em] text-[#cfcfcf]">Trusted by businesses including</p>
-          <ul className="mt-4 grid list-none grid-cols-2 items-center gap-x-8 gap-y-6 p-0 sm:grid-cols-3">
-            {CLIENT_LOGOS.map((logo) => (
-              <li key={logo.name}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- local client logo */}
-                <img src={logo.src} alt={logo.name} className="mx-auto max-h-20 w-auto max-w-full opacity-90" />
-              </li>
-            ))}
-          </ul>
-
-          <h2 className="mt-14 font-serif text-3xl">What our clients say about MM Digital</h2>
-          <ul className="mt-6 grid list-none gap-4 p-0 md:grid-cols-3">
-            {REVIEWS.map((review) => (
-              <li key={review.name} className="mm-card box-border flex flex-col p-6">
-                <span className="text-[#ffc94d]" aria-label="5 out of 5 stars">★★★★★</span>
-                <p className="mt-3 flex-1 text-sm leading-relaxed text-[#e6e6e6]">&ldquo;{review.text}&rdquo;</p>
-                <p className="mt-4 text-sm font-bold text-white">{review.name}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-[#cfcfcf]">Google reviews of our agency work.</p>
-
-          {course.faq?.length ? (
-            <>
-              <h2 className="mt-14 font-serif text-3xl">Questions</h2>
-              <div className="mt-6 grid gap-2">
-                {course.faq.map((item) => (
-                  <details key={item.q} className="group rounded-xl border border-white/15 px-5 py-4 open:border-[#ff808b]">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-white">
-                      {item.q}
-                      <span className="text-xl text-[#ff808b] transition group-open:rotate-45">+</span>
-                    </summary>
-                    <p className="mt-3 text-[#cfcfcf]">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </>
-          ) : null}
+          <AgencyProof />
+          <Faq items={course.faq} />
         </div>
 
         {/* Buy card */}

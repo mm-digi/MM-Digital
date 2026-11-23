@@ -58,7 +58,7 @@ export function ProfileForm({ name, avatar, initials }: { name: string; avatar: 
       <div className="flex flex-wrap items-center gap-5">
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element -- local preview or Supabase-hosted avatar
-          <img src={preview} alt="Your profile picture" className="h-24 w-24 rounded-full object-cover" />
+          <img src={preview} alt="Your profile picture" style={{ width: 96, height: 96 }} className="rounded-full object-cover" />
         ) : (
           <span className="inline-flex h-24 w-24 items-center justify-center rounded-full bg-[#ff808b] text-3xl font-bold text-white">
             {initials}
