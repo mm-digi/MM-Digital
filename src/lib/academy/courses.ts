@@ -16,6 +16,15 @@ export type Lesson = {
   video?: string;
 };
 
+/** A template file in content/academy/<course>/downloads/, for students with access. */
+export type Download = {
+  file: string;
+  title: string;
+  description?: string;
+  /** Lesson slug where the template is offered. */
+  lesson?: string;
+};
+
 export type Course = {
   slug: string;
   title: string;
@@ -33,6 +42,7 @@ export type Course = {
   /** What students finish the course with. */
   outcomes?: { title: string; text: string }[];
   faq?: { q: string; a: string }[];
+  downloads?: Download[];
   /** Set automatically when public/academy/covers/<slug>.webp exists. */
   cover?: string;
   lessons: Lesson[];
@@ -112,4 +122,25 @@ export function membershipEnabled() {
 export function membershipPricePence() {
   const value = Number(process.env.ACADEMY_MEMBERSHIP_PRICE_PENCE);
   return Number.isFinite(value) && value > 0 ? value : 1900;
+}
+
+const DOWNLOAD_TYPES: Record<string, string> = {
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".pdf": "application/pdf",
+};
+
+/** Finds a course's listed download and its file on disk. Only listed files can be served. */
+export function getDownload(course: Course, file: string) {
+  const download = course.downloads?.find((d) => d.file === file);
+  if (!download || file.includes("/") || file.includes("\\")) return null;
+  const full = path.join(ROOT, course.slug, "downloads", download.file);
+  if (!fs.existsSync(full)) return null;
+  const type = DOWNLOAD_TYPES[path.extname(full).toLowerCase()] || "application/octet-stream";
+  return { download, full, type };
+}
+
+export function fileKind(file: string) {
+  const ext = path.extname(file).toLowerCase();
+  return ext === ".xlsx" ? "Spreadsheet" : ext === ".docx" ? "Word document" : ext === ".pdf" ? "PDF" : "File";
 }

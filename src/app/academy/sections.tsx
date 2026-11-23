@@ -1,4 +1,5 @@
 import { CLIENT_LOGOS, REVIEWS, TEAM } from "@/lib/academy/proof";
+import { fileKind, type Course } from "@/lib/academy/courses";
 
 // Blocks shared by the academy homepage and the course sales pages.
 
@@ -66,5 +67,40 @@ export function Faq({ items, title = "Questions" }: { items?: { q: string; a: st
         ))}
       </div>
     </>
+  );
+}
+
+/** The course's templates: download buttons for students, "included" for everyone else. */
+export function Templates({ course, unlocked, only }: { course: Course; unlocked: boolean; only?: string }) {
+  const items = (course.downloads || []).filter((d) => !only || d.lesson === only);
+  if (!items.length) return null;
+  return (
+    <ul className="mt-6 grid list-none gap-3 p-0">
+      {items.map((d) => {
+        const kind = fileKind(d.file);
+        return (
+          <li key={d.file} className="mm-card box-border flex flex-wrap items-center gap-4 p-5">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#ff808b]/15 text-xs font-bold text-[#ff808b]"
+            >
+              {kind === "Spreadsheet" ? "XLSX" : kind === "Word document" ? "DOCX" : "FILE"}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold text-white">{d.title}</span>
+              {d.description && <span className="mt-1 block text-sm text-[#cfcfcf]">{d.description}</span>}
+              <span className="mt-1 block text-xs text-[#cfcfcf]">{kind}. Works in Excel, Word and Google Docs or Sheets.</span>
+            </span>
+            {unlocked ? (
+              <a className="btn-outline shrink-0" href={`/academy/${course.slug}/download/${encodeURIComponent(d.file)}`} download>
+                Download
+              </a>
+            ) : (
+              <span className="shrink-0 text-sm font-bold text-[#ff808b]">Included</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

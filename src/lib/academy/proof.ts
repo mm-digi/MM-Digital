@@ -2,11 +2,12 @@
 // Reviews are about MM Digital's agency work and are labelled that way on the
 // page. Swap in course reviews once students start leaving them.
 
+// Always shown in this order.
 export const TEAM = [
   { name: "Maximilian Madl", role: "Founder & Director", photo: "/team/max.png" },
-  { name: "Natasha Heasman-Langley", role: "Campaigns Manager", photo: "/team/natasha-heasman.jpg" },
-  { name: "Mariette James", role: "Marketing Executive", photo: "/team/mariette.png" },
   { name: "Tash Card", role: "Senior Web Specialist", photo: "/team/tash-card.jpg" },
+  { name: "Mariette James", role: "Marketing Executive", photo: "/team/mariette.png" },
+  { name: "Natasha Heasman-Langley", role: "Campaigns Manager", photo: "/team/natasha-heasman.jpg" },
 ];
 
 export const CLIENT_LOGOS = [

@@ -53,6 +53,14 @@
       "a": "That's what we do every day at MM Digital. Book a free call and we'll talk it through."
     }
   ],
+  "downloads": [
+    {
+      "file": "MM-Academy-One-Page-Marketing-Plan.docx",
+      "title": "One-page marketing plan",
+      "description": "A fill-in template for your goal, customer, message, channels, budget and monthly review.",
+      "lesson": "your-one-page-plan"
+    }
+  ],
   "lessons": [
     {
       "slug": "what-marketing-really-is",

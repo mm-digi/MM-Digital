@@ -5,7 +5,7 @@ import { getStudent } from "@/lib/academy/supabase";
 import { canOpenCourse, getStudentAccess } from "@/lib/academy/access";
 import { formatPrice, getCourse, membershipEnabled, totalMinutes } from "@/lib/academy/courses";
 import { GOOGLE_RATING } from "@/lib/academy/proof";
-import { AgencyProof, Faq } from "../sections";
+import { AgencyProof, Faq, Templates } from "../sections";
 import { pageMetadata } from "@/lib/seo";
 import { buyCourse } from "../actions";
 import { AcademyBar, CheckoutUnavailable, CourseCover, DoneForYou, MembershipCard, WaiverCheckbox } from "../ui";
@@ -124,6 +124,16 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/a
             </>
           ) : null}
 
+          {course.downloads?.length ? (
+            <>
+              <h2 className="mt-14 font-serif text-3xl">{unlocked ? "Your templates" : "Templates included"}</h2>
+              <p className="mt-3 text-[#cfcfcf]">
+                Ready-to-use files that save you hours, yours to keep and reuse.
+              </p>
+              <Templates course={course} unlocked={unlocked} />
+            </>
+          ) : null}
+
           <h2 className="mt-14 font-serif text-3xl">What&rsquo;s inside</h2>
           <ol className="mt-6 grid list-none gap-2 p-0">
             {course.lessons.map((lesson, i) => {
@@ -190,6 +200,12 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/a
               <ul className="mt-6 grid list-none gap-3 p-0 text-sm text-[#e6e6e6]">
                 <li className="flex gap-3"><Tick />{course.lessons.length} practical lessons</li>
                 <li className="flex gap-3"><Tick />A task at the end of every lesson</li>
+                {course.downloads?.length ? (
+                  <li className="flex gap-3">
+                    <Tick />
+                    {course.downloads.length === 1 ? "A ready-to-use template" : `${course.downloads.length} ready-to-use templates`}
+                  </li>
+                ) : null}
                 <li className="flex gap-3"><Tick />Yours to keep, with future updates</li>
                 <li className="flex gap-3"><Tick />Work at your own pace, on any device</li>
               </ul>

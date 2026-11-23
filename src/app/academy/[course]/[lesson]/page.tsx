@@ -6,6 +6,7 @@ import { canOpenCourse, getStudentAccess } from "@/lib/academy/access";
 import { getCourse, getLesson, readLessonHtml } from "@/lib/academy/courses";
 import { setLessonComplete } from "../../actions";
 import { AcademyBar, DoneForYou } from "../../ui";
+import { Templates } from "../../sections";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,13 @@ export default async function LessonPage({ params }: PageProps<"/academy/[course
           <div className="academy-lesson mt-8" dangerouslySetInnerHTML={{ __html: html }} />
         ) : (
           !lesson.video && <p className="mt-8 text-[#cfcfcf]">This lesson is being finished and will appear here soon.</p>
+        )}
+
+        {unlocked && course.downloads?.some((d) => d.lesson === lesson.slug) && (
+          <section className="mt-10">
+            <p className="eyebrow">Template for this lesson</p>
+            <Templates course={course} unlocked only={lesson.slug} />
+          </section>
         )}
 
         {unlocked ? (

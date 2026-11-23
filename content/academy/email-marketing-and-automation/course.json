@@ -65,6 +65,14 @@
       "a": "That's what we do every day at MM Digital. Book a free call and we'll talk it through."
     }
   ],
+  "downloads": [
+    {
+      "file": "MM-Academy-Email-Templates.docx",
+      "title": "Welcome series and automation email templates",
+      "description": "Six ready-to-edit emails: a four-part welcome series, a review request and a rebooking reminder.",
+      "lesson": "your-welcome-series"
+    }
+  ],
   "lessons": [
     {
       "slug": "why-email-still-wins",
