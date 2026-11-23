@@ -2,10 +2,69 @@
   "title": "Social Media That Works",
   "category": "Social media",
   "level": "Beginner",
+  "headline": "Know exactly what to post, plan a month in one sitting, and turn followers into customers.",
   "summary": "What to post, how often, and how to grow a following that turns into customers.",
   "description": "A practical guide to running your business's social media without it taking over your week. Pick the right platforms, plan content that people actually engage with, stay consistent with simple scheduling and grow a following of the right people.",
   "pricePence": 3900,
   "published": false,
+  "forWho": [
+    "You stare at a blank screen wondering what to post.",
+    "You post in bursts, then go quiet for weeks.",
+    "You get likes but not many enquiries.",
+    "You want a routine that fits around running your business."
+  ],
+  "outcomes": [
+    {
+      "title": "The right platform for you",
+      "text": "One main and one supporting platform, chosen around where your customers really are and the time you have."
+    },
+    {
+      "title": "20+ post ideas",
+      "text": "Your own content pillars with at least five ideas under each, so you never run out of things to say."
+    },
+    {
+      "title": "Posts that get engagement",
+      "text": "Hooks, captions and calls to action written in a way that stops the scroll and starts conversations."
+    },
+    {
+      "title": "Better photos and video on your phone",
+      "text": "Simple lighting, framing and short video habits that make your content look professional."
+    },
+    {
+      "title": "A month of content, scheduled",
+      "text": "A content calendar and a planning routine that gets four weeks of posts done in one sitting."
+    },
+    {
+      "title": "A simple way to measure it",
+      "text": "A 30-minute monthly review that shows what's bringing in enquiries, so you do more of it."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Which platforms does it cover?",
+      "a": "Instagram, Facebook, LinkedIn, TikTok and YouTube. You'll choose the one or two that suit your business and focus there."
+    },
+    {
+      "q": "Do I need fancy equipment?",
+      "a": "No. Everything is designed for a smartphone and free apps. A cheap ring light or tripod helps but isn't essential."
+    },
+    {
+      "q": "How much time will social media take each week?",
+      "a": "Once you're set up, about two to three hours a week for one platform, most of it in a single monthly planning session."
+    },
+    {
+      "q": "Will it go out of date?",
+      "a": "We focus on what lasts, like planning, writing and measuring, and update lessons when platforms change. Updates are included for good."
+    },
+    {
+      "q": "How long do I have access?",
+      "a": "It's yours to keep. Come back whenever you plan a new month."
+    },
+    {
+      "q": "What if I'd rather you ran my social media?",
+      "a": "That's what we do every day at MM Digital. Book a free call and we'll talk it through."
+    }
+  ],
   "lessons": [
     {
       "slug": "choosing-the-right-platforms",

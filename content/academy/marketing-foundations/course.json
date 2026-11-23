@@ -2,10 +2,57 @@
   "title": "Marketing Foundations",
   "category": "Free course",
   "level": "Beginner",
+  "headline": "Work out who you're selling to, what to say and where to say it, and finish with a one-page plan.",
   "summary": "Start here. What marketing really is, who you're talking to, what to say and where to say it.",
   "description": "Our free starting point for business owners who want to do their own marketing. You'll work out exactly who your customers are, write a message that makes them pick you, choose the right channels for your budget and set simple goals so you know what's working. Each lesson ends with a short task, so by the end you'll have a one-page marketing plan for your business.",
   "pricePence": 0,
   "published": true,
+  "forWho": [
+    "You know you should be marketing your business but don't know where to start.",
+    "You've tried a bit of everything and nothing has really stuck.",
+    "You'd like a simple plan instead of a different idea every week.",
+    "You want to understand the basics before spending money on ads or an agency."
+  ],
+  "outcomes": [
+    {
+      "title": "A clear picture of your customer",
+      "text": "Who they are, what they're worried about and the words they use, so everything you write speaks to them."
+    },
+    {
+      "title": "Your one-sentence message",
+      "text": "A clear reason to choose you, backed up with benefits and proof you can use everywhere."
+    },
+    {
+      "title": "The right channels for you",
+      "text": "Two or three channels that suit your customers, budget and time, with who does what and how often."
+    },
+    {
+      "title": "A one-page marketing plan",
+      "text": "Your goal, customer, message, channels, budget and how you'll measure it, all on one page you'll actually use."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Is it really free?",
+      "a": "Yes. Create a free account and every lesson is yours, with your progress saved."
+    },
+    {
+      "q": "Do I need any marketing experience?",
+      "a": "None at all. It's written for business owners starting from scratch."
+    },
+    {
+      "q": "How long does it take?",
+      "a": "About an hour of reading, plus time for the short tasks. Many people finish it in an evening or two."
+    },
+    {
+      "q": "What should I do after this course?",
+      "a": "Pick the course for the channel you chose in your plan: social media, paid ads, branding or email. Each one builds on what you've done here."
+    },
+    {
+      "q": "What if I'd rather you did my marketing?",
+      "a": "That's what we do every day at MM Digital. Book a free call and we'll talk it through."
+    }
+  ],
   "lessons": [
     {
       "slug": "what-marketing-really-is",

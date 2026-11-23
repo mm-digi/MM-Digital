@@ -2,10 +2,61 @@
   "title": "Branding & Brand Strategy",
   "category": "Branding",
   "level": "Beginner",
+  "headline": "Build a brand people remember and choose, and put it all into simple guidelines anyone can follow.",
   "summary": "Find your voice, look and position so people remember you and choose you.",
   "description": "Build a brand that makes your business instantly recognisable and easy to choose. Define what you stand for and who you're for, find your tone of voice, pull together a consistent visual identity and put it all into simple brand guidelines.",
   "pricePence": 3900,
   "published": false,
+  "forWho": [
+    "Your business looks and sounds a bit different everywhere it appears.",
+    "You struggle to explain what makes you different from competitors.",
+    "You feel you're competing on price when you'd rather compete on quality.",
+    "You're about to refresh your logo or website and want to get the thinking right first."
+  ],
+  "outcomes": [
+    {
+      "title": "Your positioning statement",
+      "text": "A clear sentence on who you're for and why they should choose you, based on a proper look at your competitors."
+    },
+    {
+      "title": "Your brand story and values",
+      "text": "A short, honest story for your website and bios, plus values written as things customers will notice."
+    },
+    {
+      "title": "Your tone of voice",
+      "text": "Three voice words with 'but not' guardrails and simple writing rules, so everything sounds like you."
+    },
+    {
+      "title": "A sorted visual identity",
+      "text": "Your logo versions, colours, fonts and photo style gathered, checked and filled in where anything's missing."
+    },
+    {
+      "title": "Simple brand guidelines",
+      "text": "A few pages that keep your brand consistent, whoever is creating something for you."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Will this course design my logo?",
+      "a": "No, but it gives you everything a designer needs, and helps you judge their work. It also covers what to do yourself in tools like Canva."
+    },
+    {
+      "q": "I already have a logo. Is this still for me?",
+      "a": "Yes. A brand is much more than a logo. Most businesses get the most value from positioning, voice and consistency."
+    },
+    {
+      "q": "How long does it take?",
+      "a": "About an hour of reading, plus time for the tasks. Most people work through it over a week."
+    },
+    {
+      "q": "How long do I have access?",
+      "a": "It's yours to keep, with any future updates included."
+    },
+    {
+      "q": "What if I'd rather you handled our branding?",
+      "a": "That's what we do every day at MM Digital. Book a free call and we'll talk it through."
+    }
+  ],
   "lessons": [
     {
       "slug": "what-a-brand-really-is",

@@ -6,6 +6,7 @@ export const TEAM = [
   { name: "Maximilian Madl", role: "Founder & Director", photo: "/team/max.png" },
   { name: "Natasha Heasman-Langley", role: "Campaigns Manager", photo: "/team/natasha-heasman.jpg" },
   { name: "Mariette James", role: "Marketing Executive", photo: "/team/mariette.png" },
+  { name: "Tash Card", role: "Senior Web Specialist", photo: "/team/tash-card.jpg" },
 ];
 
 export const CLIENT_LOGOS = [

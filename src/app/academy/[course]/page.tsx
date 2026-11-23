@@ -159,7 +159,7 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/a
             MM Digital is an Exeter marketing agency. We run social media, ads, branding and email for businesses every
             day. These courses share the exact approach we use for clients, written so you can do it yourself.
           </p>
-          <ul className="mt-6 flex list-none flex-wrap gap-6 p-0">
+          <ul className="mt-6 grid list-none gap-5 p-0 sm:grid-cols-2">
             {TEAM.map((person) => (
               <li key={person.name} className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local team photo */}
