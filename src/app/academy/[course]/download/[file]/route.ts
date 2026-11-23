@@ -17,7 +17,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/acade
     login.searchParams.set("next", `/academy/${course.slug}/`);
     return NextResponse.redirect(login);
   }
-  if (!canOpenCourse(await getStudentAccess(student.id), course)) {
+  if (!canOpenCourse(await getStudentAccess(student), course)) {
     return NextResponse.redirect(new URL(`/academy/${course.slug}/`, request.url));
   }
 

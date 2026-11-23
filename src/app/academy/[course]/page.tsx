@@ -31,7 +31,7 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/a
   if (!course) notFound();
   const query = await searchParams;
   const student = await getStudent();
-  const access = await getStudentAccess(student?.id);
+  const access = await getStudentAccess(student);
   const unlocked = canOpenCourse(access, course);
   const owned = access.owned.has(course.slug);
   const done = access.completed.get(course.slug) || new Set<string>();
@@ -174,7 +174,13 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/a
           {unlocked ? (
             <>
               <p className="font-serif text-2xl">
-                {free ? "You're enrolled" : owned ? "This course is yours to keep" : "Included in your membership"}
+                {free
+                  ? "You're enrolled"
+                  : owned
+                    ? "This course is yours to keep"
+                    : access.supercharged
+                      ? "Included with your MM Digital package"
+                      : "Included in your membership"}
               </p>
               <p className="mt-2 text-sm text-[#cfcfcf]">
                 {done.size} of {course.lessons.length} lessons complete

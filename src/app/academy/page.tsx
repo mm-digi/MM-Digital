@@ -37,9 +37,10 @@ const FAQ = [
   { q: "Can you just do it for me?", a: "Yes. That's what MM Digital does every day. Book a free call and we'll talk about what you need." },
 ];
 
-function priceLabel(course: Course, owned: boolean, member: boolean) {
+function priceLabel(course: Course, owned: boolean, member: boolean, supercharged = false) {
   if (course.pricePence === 0) return "Free";
   if (owned) return "Yours to keep";
+  if (supercharged) return "Included with your package";
   if (member) return "Included in your membership";
   return formatPrice(course.pricePence);
 }
@@ -47,7 +48,7 @@ function priceLabel(course: Course, owned: boolean, member: boolean) {
 export default async function AcademyPage({ searchParams }: PageProps<"/academy">) {
   const params = await searchParams;
   const student = await getStudent();
-  const access = await getStudentAccess(student?.id);
+  const access = await getStudentAccess(student);
   const courses = listCourses();
   const freeCourse = courses.find((c) => c.pricePence === 0);
   const paid = courses.filter((c) => c.pricePence > 0);
@@ -173,7 +174,7 @@ export default async function AcademyPage({ searchParams }: PageProps<"/academy"
                         {course.level ? ` · ${course.level}` : ""}
                       </p>
                       <p className="mt-3 flex items-center justify-between font-bold">
-                        <span className="text-[#ff808b]">{priceLabel(course, owned, access.member)}</span>
+                        <span className="text-[#ff808b]">{priceLabel(course, owned, access.member, access.supercharged)}</span>
                         <span className="text-sm text-white">View course →</span>
                       </p>
                       {!course.published && <p className="mt-2 text-xs text-yellow-300">Draft: only visible locally</p>}
@@ -186,7 +187,7 @@ export default async function AcademyPage({ searchParams }: PageProps<"/academy"
         )}
       </section>
 
-      {bundles.length > 0 && (
+      {bundles.length > 0 && !access.supercharged && !access.member && (
         <section className="mx-auto max-w-6xl px-5 pb-12">
           {bundles.map((bundle) => (
             <BundleCard

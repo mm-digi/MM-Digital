@@ -26,7 +26,7 @@ export default async function LessonPage({ params }: PageProps<"/academy/[course
   const { lesson, previous, next, number } = found;
 
   const student = await getStudent();
-  const access = await getStudentAccess(student?.id);
+  const access = await getStudentAccess(student);
   const unlocked = canOpenCourse(access, course);
   if (!unlocked && !lesson.preview) {
     redirect(student ? `/academy/${course.slug}/` : `/academy/login/?next=/academy/${course.slug}/${lesson.slug}/`);

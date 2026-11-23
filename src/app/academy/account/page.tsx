@@ -30,7 +30,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/academy/
   const params = await searchParams;
   const student = await getStudent();
   if (!student) redirect("/academy/login/?next=/academy/account/");
-  const access = await getStudentAccess(student.id);
+  const access = await getStudentAccess(student);
   const courses = listCourses().filter((course) => canOpenCourse(access, course));
   const name = studentName(student);
   const m = access.membership;
@@ -64,7 +64,13 @@ export default async function AccountPage({ searchParams }: PageProps<"/academy/
                 <li key={course.slug}>
                   <Link href={`/academy/${course.slug}/`} className="mm-card block p-6 text-white no-underline hover:border-[#ff808b]">
                     <span className="eyebrow">
-                      {course.pricePence === 0 ? "Free course" : access.owned.has(course.slug) ? "Yours to keep" : "Membership"}
+                      {course.pricePence === 0
+                        ? "Free course"
+                        : access.owned.has(course.slug)
+                          ? "Yours to keep"
+                          : access.supercharged
+                            ? "MM Digital package"
+                            : "Membership"}
                     </span>
                     <h3 className="mt-2 font-serif text-2xl">{course.title}</h3>
                     <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">

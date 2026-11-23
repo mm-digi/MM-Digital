@@ -117,8 +117,8 @@ export async function buyCourse(form: FormData) {
   if (!student) redirect(`/academy/login/?mode=signup&next=/academy/${course.slug}/`);
   if (!stripeConfigured()) redirect(`/academy/${course.slug}/?checkout=unavailable`);
 
-  const access = await getStudentAccess(student.id);
-  if (course.pricePence === 0 || access.owned.has(course.slug)) redirect(`/academy/${course.slug}/`);
+  const access = await getStudentAccess(student);
+  if (course.pricePence === 0 || canOpenCourse(access, course)) redirect(`/academy/${course.slug}/`);
   const waiver = waiverRecord(form);
   if (!waiver) redirect(`/academy/${course.slug}/?consent=required#buy`);
 
@@ -153,9 +153,9 @@ export async function buyBundle(form: FormData) {
   if (!student) redirect(`/academy/login/?mode=signup&next=${encodeURIComponent(back)}`);
   if (!stripeConfigured()) redirect(`${back}${back.includes("?") ? "&" : "?"}checkout=unavailable`);
 
-  const access = await getStudentAccess(student.id);
+  const access = await getStudentAccess(student);
   const { price, remaining, offer } = bundlePriceFor(bundle, access.owned);
-  if (!offer) redirect(back);
+  if (!offer || access.supercharged || access.member) redirect(back);
   const waiver = waiverRecord(form);
   if (!waiver) redirect(`${back}${back.includes("?") ? "&" : "?"}consent=required#bundle`);
 
@@ -194,7 +194,7 @@ export async function startMembership(form: FormData) {
   if (!membershipEnabled()) redirect("/academy/");
   if (!stripeConfigured()) redirect("/academy/?checkout=unavailable");
 
-  const access = await getStudentAccess(student.id);
+  const access = await getStudentAccess(student);
   if (access.member) redirect("/academy/account/");
   const waiver = waiverRecord(form);
   if (!waiver) redirect(`${back}${back.includes("?") ? "&" : "?"}consent=required#membership`);
@@ -242,7 +242,7 @@ export async function setLessonComplete(form: FormData) {
   const done = form.get("done") === "1";
   const student = await getStudent();
   if (!course || !student || !course.lessons.some((l) => l.slug === lessonSlug)) return;
-  if (!canOpenCourse(await getStudentAccess(student.id), course)) return;
+  if (!canOpenCourse(await getStudentAccess(student), course)) return;
 
   const db = createAdminClient();
   if (done) {
