@@ -6,6 +6,7 @@ import { canOpenCourse, getStudentAccess } from "@/lib/academy/access";
 import { listCourses, membershipEnabled } from "@/lib/academy/courses";
 import { openBillingPortal, signOut } from "../actions";
 import { AcademyBar, MembershipCard } from "../ui";
+import { Avatar, avatarUrl, studentName } from "../avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/academy/
   if (!student) redirect("/academy/login/?next=/academy/account/");
   const access = await getStudentAccess(student.id);
   const courses = listCourses().filter((course) => canOpenCourse(access, course));
-  const name = (student.user_metadata?.full_name as string | undefined) || student.email;
+  const name = studentName(student);
   const m = access.membership;
   const periodEnd = m?.currentPeriodEnd
     ? new Date(m.currentPeriodEnd).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
@@ -41,7 +42,13 @@ export default async function AccountPage({ searchParams }: PageProps<"/academy/
     <>
       <AcademyBar student={student} />
       <section className="mx-auto max-w-6xl px-5 py-12 sm:py-16">
-        <h1 className="font-serif text-4xl sm:text-5xl">Hi {name}</h1>
+        <div className="flex flex-wrap items-center gap-5">
+          <Avatar name={name} url={avatarUrl(student)} size={64} />
+          <div>
+            <h1 className="font-serif text-4xl sm:text-5xl">Hi {name}</h1>
+            <Link className="mt-1 inline-block text-sm text-[#ff808b]" href="/academy/profile/">Edit profile</Link>
+          </div>
+        </div>
 
         <h2 className="mt-12 font-serif text-2xl">My courses</h2>
         {courses.length === 0 ? (

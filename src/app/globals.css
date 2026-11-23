@@ -97,6 +97,7 @@ footer img {
   border-radius: 18px;
   background: rgba(255, 128, 139, 0.06);
 }
+.academy-lesson .task > :first-child { margin-top: 0; }
 .academy-lesson .task > :last-child { margin-bottom: 0; }
 
 /* Secondary outlined button (academy) */

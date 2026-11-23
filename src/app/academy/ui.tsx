@@ -1,16 +1,32 @@
 import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
-import { startMembership } from "./actions";
+import { signOut, startMembership } from "./actions";
+import { Avatar, avatarUrl, studentName } from "./avatar";
 import { formatPrice, membershipPricePence } from "@/lib/academy/courses";
 
 export function AcademyBar({ student }: { student: User | null }) {
   return (
     <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 pt-8 text-sm">
       <Link href="/academy/" className="eyebrow no-underline">MM Academy</Link>
-      <nav className="flex gap-5">
+      <nav className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link className="text-white no-underline hover:text-[#ff808b]" href="/academy/">All courses</Link>
         {student ? (
-          <Link className="text-white no-underline hover:text-[#ff808b]" href="/academy/account/">My courses</Link>
+          <>
+            <Link className="text-white no-underline hover:text-[#ff808b]" href="/academy/account/">My courses</Link>
+            <Link
+              className="flex items-center gap-2 text-white no-underline hover:text-[#ff808b]"
+              href="/academy/profile/"
+              title="My profile"
+            >
+              <Avatar name={studentName(student)} url={avatarUrl(student)} size={30} />
+              <span className="max-w-[10rem] truncate">{studentName(student).split(" ")[0]}</span>
+            </Link>
+            <form action={signOut}>
+              <button className="cursor-pointer border-0 bg-transparent p-0 text-sm text-[#cfcfcf] hover:text-[#ff808b]">
+                Sign out
+              </button>
+            </form>
+          </>
         ) : (
           <Link className="text-white no-underline hover:text-[#ff808b]" href="/academy/login/">Sign in</Link>
         )}

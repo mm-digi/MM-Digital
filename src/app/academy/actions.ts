@@ -215,3 +215,51 @@ export async function setLessonComplete(form: FormData) {
   }
   revalidatePath(`/academy/${course.slug}/`, "layout");
 }
+
+const AVATAR_BUCKET = "academy-avatars";
+
+/**
+ * Saves the student's display name and, if they picked one, a new profile
+ * picture. The browser resizes the picture to a small square JPEG first and
+ * sends it as a data URL, which keeps uploads well under the size limit.
+ */
+export async function updateProfile(_: FormState, form: FormData): Promise<FormState> {
+  const student = await getStudent();
+  if (!student) redirect("/academy/login/?next=/academy/profile/");
+
+  const name = String(form.get("name") || "").trim().slice(0, 80);
+  if (!name) return { error: "Please enter your name." };
+
+  const metadata: Record<string, unknown> = { ...student.user_metadata, full_name: name };
+  const db = createAdminClient();
+
+  const avatar = String(form.get("avatar") || "");
+  if (avatar) {
+    const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(avatar);
+    const bytes = match ? Buffer.from(match[1], "base64") : null;
+    if (!bytes || bytes.length > 512 * 1024) return { error: "That picture couldn't be used. Please try a different one." };
+
+    const folder = student.id;
+    const path = `${folder}/${Date.now()}.jpg`;
+    const { error } = await db.storage.from(AVATAR_BUCKET).upload(path, bytes, { contentType: "image/jpeg" });
+    if (error) return { error: "Your picture couldn't be uploaded. Please try again." };
+
+    // Tidy up older pictures so only the current one is kept.
+    const { data: old } = await db.storage.from(AVATAR_BUCKET).list(folder);
+    const stale = (old || []).map((file) => `${folder}/${file.name}`).filter((p) => p !== path);
+    if (stale.length) await db.storage.from(AVATAR_BUCKET).remove(stale);
+
+    metadata.avatar_url = db.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  if (form.get("removeAvatar") === "1" && !avatar) {
+    const { data: old } = await db.storage.from(AVATAR_BUCKET).list(student.id);
+    if (old?.length) await db.storage.from(AVATAR_BUCKET).remove(old.map((file) => `${student.id}/${file.name}`));
+    metadata.avatar_url = null;
+  }
+
+  const { error } = await db.auth.admin.updateUserById(student.id, { user_metadata: metadata });
+  if (error) return { error: "Your profile couldn't be saved. Please try again." };
+  revalidatePath("/academy/", "layout");
+  return { message: "Profile saved." };
+}
