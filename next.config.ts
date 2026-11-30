@@ -37,6 +37,19 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      // Basic security headers on every response: no MIME-type guessing, only
+      // the origin sent to other sites as referrer, and no framing of our
+      // pages by other sites (the login page frames itself, so same-origin
+      // stays allowed).
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
+      },
       {
         source: "/email-signature/:path*",
         headers: [
