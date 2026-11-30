@@ -1,10 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import { createServerClient } from "@supabase/ssr";
 import { DASHBOARD_SLUGS } from "./lib/clients";
 import { AUTH_SECRET_VALUE, SESSION_COOKIE } from "./lib/auth";
 
 function secretKey() {
   return new TextEncoder().encode(AUTH_SECRET_VALUE);
+}
+
+async function refreshAcademySession(request: NextRequest) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  let response = NextResponse.next({ request });
+  if (!url || !key) return response;
+
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (list) => {
+        list.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+  await supabase.auth.getUser().catch(() => null);
+  return response;
 }
 
 export async function proxy(request: NextRequest) {
@@ -16,6 +37,11 @@ export async function proxy(request: NextRequest) {
     const canonical = new URL(request.nextUrl);
     canonical.hostname = "mm-digi.co.uk";
     return NextResponse.redirect(canonical, 301);
+  }
+
+  // Academy pages use Supabase Auth for students; refresh their session here.
+  if (request.nextUrl.pathname === "/academy" || request.nextUrl.pathname.startsWith("/academy/")) {
+    return refreshAcademySession(request);
   }
 
   const slug = request.nextUrl.pathname.replace(/^\/+|\/+$/g, "");

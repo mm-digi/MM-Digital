@@ -22,6 +22,8 @@ footer img {
 }
 
 .btn-pink {
+  /* Include the padding in the width, so full-width link buttons stay inside their card. */
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -69,3 +71,50 @@ footer img {
   font-family: "Libre Baskerville", Georgia, serif;
 }
 
+
+/* Academy lesson text */
+.academy-lesson {
+  color: #e6e6e6;
+  font-size: 1.075rem;
+  line-height: 1.75;
+}
+.academy-lesson h2 {
+  margin: 2.2em 0 0.6em;
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-size: 1.6rem;
+  color: #fff;
+}
+.academy-lesson h3 { margin: 1.8em 0 0.5em; font-size: 1.2rem; color: #fff; }
+.academy-lesson p, .academy-lesson ul, .academy-lesson ol { margin: 0 0 1.1em; }
+.academy-lesson ul, .academy-lesson ol { padding-left: 1.4em; }
+.academy-lesson li { margin-bottom: 0.4em; }
+.academy-lesson a { color: #ff808b; }
+.academy-lesson strong { color: #fff; }
+.academy-lesson .task {
+  margin: 2em 0;
+  padding: 1.25em 1.5em;
+  border: 1px solid #ff808b;
+  border-radius: 18px;
+  background: rgba(255, 128, 139, 0.06);
+}
+.academy-lesson .task > :first-child { margin-top: 0; }
+.academy-lesson .task > :last-child { margin-bottom: 0; }
+
+/* Secondary outlined button (academy) */
+.btn-outline {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-weight: 700;
+  font-family: "Glacial Indifference", Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-outline:hover { border-color: #ff808b; color: #ff808b; }

@@ -1,0 +1,110 @@
+{
+  "title": "Paid Ads 101: Meta & Google",
+  "category": "Paid ads",
+  "level": "Beginner",
+  "headline": "Run Facebook, Instagram and Google ads that bring in customers, not just clicks.",
+  "summary": "Run your first Meta and Google ads without wasting money.",
+  "description": "Everything you need to launch your first paid campaigns with confidence. Learn how Meta and Google ads work, set a sensible budget, target the right people, write ads that get clicks and read the results so you know when to scale up and when to stop.",
+  "pricePence": 3900,
+  "published": false,
+  "forWho": [
+    "You've boosted a few posts or tried Google Ads, spent money and weren't sure what you got back.",
+    "You'd like more enquiries but can't justify an agency retainer yet.",
+    "You want to know what a sensible budget is before you spend a penny.",
+    "You'd rather understand your ads than hand them over and hope."
+  ],
+  "outcomes": [
+    {
+      "title": "Your numbers worked out",
+      "text": "What a customer is worth to you, the most you can pay per lead and a starting budget you're comfortable with."
+    },
+    {
+      "title": "A Meta campaign, set up properly",
+      "text": "Built in Ads Manager with the right goal, a local audience and ads ready to test, not just a boosted post."
+    },
+    {
+      "title": "A Google Search campaign",
+      "text": "Buying keywords, a negative keyword list to stop wasted spend, and ad copy that matches what people search for."
+    },
+    {
+      "title": "Ads and a page that convert",
+      "text": "Two ad versions written with our four-part formula, and a landing page checklist to turn clicks into enquiries."
+    },
+    {
+      "title": "A simple results routine",
+      "text": "A fortnightly 20-minute check that tells you what to fix, when to scale up and when to stop."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Do I need any experience with ads?",
+      "a": "No. We start from how ads work and build up step by step. If you've dabbled already, you'll finally see why some things worked and others didn't."
+    },
+    {
+      "q": "How much do I need to spend on the ads themselves?",
+      "a": "The course helps you work out the right budget for your business. Many small businesses start with £5 to £15 a day for the first month while they learn."
+    },
+    {
+      "q": "How long does it take?",
+      "a": "About 70 minutes of reading, plus time for the tasks. Most people work through it over a week or two while setting up their first campaign."
+    },
+    {
+      "q": "Will it go out of date?",
+      "a": "Ad platforms change their screens often, so we focus on the principles that last and update lessons when things change. Updates are included for good."
+    },
+    {
+      "q": "How long do I have access?",
+      "a": "It's yours to keep. Come back whenever you need a refresher or launch a new campaign."
+    },
+    {
+      "q": "What if I'd rather you ran my ads?",
+      "a": "That's what we do every day at MM Digital. Book a free call and we'll talk it through."
+    }
+  ],
+  "downloads": [
+    {
+      "file": "MM-Academy-Paid-Ads-Budget-Calculator.xlsx",
+      "title": "Ad budget calculator and results tracker",
+      "description": "Works out your maximum and target cost per lead, tracks results every fortnight, and includes 20 starter negative keywords.",
+      "lesson": "setting-your-budget-and-goal"
+    }
+  ],
+  "lessons": [
+    {
+      "slug": "how-paid-ads-work",
+      "title": "How paid ads work",
+      "minutes": 10,
+      "preview": true
+    },
+    {
+      "slug": "setting-your-budget-and-goal",
+      "title": "Setting your budget and goal",
+      "minutes": 10
+    },
+    {
+      "slug": "your-first-meta-ad-campaign",
+      "title": "Your first Meta ad campaign",
+      "minutes": 10
+    },
+    {
+      "slug": "your-first-google-search-campaign",
+      "title": "Your first Google Search campaign",
+      "minutes": 10
+    },
+    {
+      "slug": "writing-ads-that-get-clicks",
+      "title": "Writing ads that get clicks",
+      "minutes": 10
+    },
+    {
+      "slug": "landing-pages-that-convert",
+      "title": "Landing pages that convert",
+      "minutes": 10
+    },
+    {
+      "slug": "reading-your-results",
+      "title": "Reading your results",
+      "minutes": 10
+    }
+  ]
+}

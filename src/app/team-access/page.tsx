@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
@@ -25,6 +26,10 @@ export default async function TeamAccessPage() {
           <span className="block font-serif text-2xl">Pixel office</span>
           <span className="mt-1 block text-sm text-[#cfcfcf]">The 8-bit staff office. Desks, tasks, and Frank.</span>
         </a>
+        <Link className="mt-3 block border border-white/15 px-4 py-4 text-white hover:border-[#ff808b]" href="/team-access/academy/">
+          <span className="block font-serif text-2xl">Academy client access</span>
+          <span className="mt-1 block text-sm text-[#cfcfcf]">Give clients every MM Academy course for free.</span>
+        </Link>
         <h1 className="mt-8 font-serif text-4xl">Client dashboards</h1>
         <p className="mt-3 text-[#cfcfcf]">Signed in as {session.username}. Choose a client.</p>
         <ul className="mt-8 grid list-none gap-2 p-0">

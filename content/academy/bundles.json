@@ -1,0 +1,14 @@
+[
+  {
+    "slug": "complete-marketing-bundle",
+    "title": "The Complete Marketing Bundle",
+    "headline": "Every paid course in one go: social media, paid ads, branding and email.",
+    "pricePence": 9900,
+    "courses": [
+      "social-media-that-works",
+      "paid-ads-101",
+      "branding-and-brand-strategy",
+      "email-marketing-and-automation"
+    ]
+  }
+]

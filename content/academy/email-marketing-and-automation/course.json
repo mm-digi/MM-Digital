@@ -1,0 +1,114 @@
+{
+  "title": "Email Marketing & Automation",
+  "category": "Email marketing",
+  "level": "Beginner",
+  "headline": "Build a list of people who want to hear from you, and set up emails that sell while you work.",
+  "summary": "Build a list, write emails people open and set up simple automations.",
+  "description": "Email is still the cheapest way to win repeat business. Learn how to grow a list of people who want to hear from you, write emails that get opened and clicked, and set up automations like a welcome series that sell for you while you work.",
+  "pricePence": 3900,
+  "published": false,
+  "forWho": [
+    "You've got customer emails sitting in a spreadsheet or booking system doing nothing.",
+    "You'd like more repeat business without discounting.",
+    "You've thought about a newsletter but don't know what to send.",
+    "You like the idea of marketing that runs on autopilot."
+  ],
+  "outcomes": [
+    {
+      "title": "A list you're allowed to email",
+      "text": "Your existing contacts sorted the right way under UK rules, and a plan to grow your list with a lead magnet."
+    },
+    {
+      "title": "Your email platform, set up properly",
+      "text": "The right platform for you, with your own domain authenticated so your emails land in the inbox."
+    },
+    {
+      "title": "Emails people open",
+      "text": "Subject lines, preview text and short, focused emails with one clear call to action."
+    },
+    {
+      "title": "A four-email welcome series",
+      "text": "An automatic sequence that introduces you and guides every new subscriber towards their first purchase."
+    },
+    {
+      "title": "Two automations that sell",
+      "text": "Such as review requests, rebooking reminders or abandoned baskets, set up once and running for years."
+    },
+    {
+      "title": "A monthly check-in",
+      "text": "The few numbers that matter and simple tests to keep improving your results."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Which email platform does it use?",
+      "a": "It works with any of them. We compare popular options like Mailchimp, MailerLite, Brevo and Klaviyo so you can pick the right one."
+    },
+    {
+      "q": "I only have a few email addresses. Is it worth it?",
+      "a": "Yes. You'll learn how to grow your list from day one, and your welcome series will work just as well for subscriber number 10 as number 1,000."
+    },
+    {
+      "q": "Does it cover GDPR?",
+      "a": "It explains the UK rules for marketing emails in plain English. It isn't legal advice, but it covers what most small businesses need to know."
+    },
+    {
+      "q": "How long does it take?",
+      "a": "About 70 minutes of reading, plus time to set up your platform and automations."
+    },
+    {
+      "q": "How long do I have access?",
+      "a": "It's yours to keep, with any future updates included."
+    },
+    {
+      "q": "What if I'd rather you handled our email marketing?",
+      "a": "That's what we do every day at MM Digital. Book a free call and we'll talk it through."
+    }
+  ],
+  "downloads": [
+    {
+      "file": "MM-Academy-Email-Templates.docx",
+      "title": "Welcome series and automation email templates",
+      "description": "Six ready-to-edit emails: a four-part welcome series, a review request and a rebooking reminder.",
+      "lesson": "your-welcome-series"
+    }
+  ],
+  "lessons": [
+    {
+      "slug": "why-email-still-wins",
+      "title": "Why email still wins",
+      "minutes": 10,
+      "preview": true
+    },
+    {
+      "slug": "growing-your-list",
+      "title": "Growing your list",
+      "minutes": 10
+    },
+    {
+      "slug": "choosing-an-email-platform",
+      "title": "Choosing an email platform",
+      "minutes": 10
+    },
+    {
+      "slug": "writing-emails-people-open",
+      "title": "Writing emails people open",
+      "minutes": 10
+    },
+    {
+      "slug": "your-welcome-series",
+      "title": "Your welcome series",
+      "minutes": 10
+    },
+    {
+      "slug": "simple-automations-that-sell",
+      "title": "Simple automations that sell",
+      "minutes": 10
+    },
+    {
+      "slug": "measuring-and-improving",
+      "title": "Measuring and improving",
+      "minutes": 10
+    }
+  ]
+}
