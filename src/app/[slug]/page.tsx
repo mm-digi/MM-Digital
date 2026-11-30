@@ -5,6 +5,7 @@ import { isUnpublished } from "@/lib/schedule";
 import DashboardView from "@/components/DashboardView";
 import JsonLd from "@/components/JsonLd";
 import MetricsSnapshot from "@/components/MetricsSnapshot";
+import LiveVisitors from "@/components/LiveVisitors";
 import WpHtml from "@/components/WpHtml";
 import { blogDetails, blogPostingNode, breadcrumbNode, shareImage, webPageNode } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -94,6 +95,7 @@ export default async function SlugPage({ params }: Props) {
     return (
       <>
         <WpHtml html={hero} />
+        {dashboard.liveVisitors ? <LiveVisitors slug={dashboard.slug} /> : null}
         <MetricsSnapshot slug={dashboard.slug} />
       </>
     );
@@ -101,6 +103,7 @@ export default async function SlugPage({ params }: Props) {
   if (dashboard) {
     return (
       <>
+        {dashboard.liveVisitors ? <LiveVisitors slug={dashboard.slug} /> : null}
         <MetricsSnapshot slug={dashboard.slug} />
         <DashboardView dashboard={dashboard} />
       </>

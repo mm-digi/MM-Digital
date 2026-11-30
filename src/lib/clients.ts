@@ -4,6 +4,9 @@ export type ClientDashboard = {
   heading: string;
   reportTitle: string;
   embedUrl: string;
+  // Live visitors from the client’s own site (Pebble Brook’s booking system
+  // counts them without cookies). Fetched server side with the key named here.
+  liveVisitors?: { url: string; keyEnv: string };
 };
 
 export const CLIENT_DASHBOARDS: ClientDashboard[] = [
@@ -190,6 +193,7 @@ export const CLIENT_DASHBOARDS: ClientDashboard[] = [
     heading: "Pebble Brook Clinic's Analytics Dashboard",
     reportTitle: "Website, Facebook & Instagram Analytics",
     embedUrl: "",
+    liveVisitors: { url: "https://www.pebblebrookclinic.co.uk/book/api/visitors", keyEnv: "PEBBLE_BROOK_VISITORS_KEY" },
   },
 ];
 
