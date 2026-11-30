@@ -195,6 +195,21 @@ export const CLIENT_DASHBOARDS: ClientDashboard[] = [
     embedUrl: "",
     liveVisitors: { url: "https://www.pebblebrookclinic.co.uk/book/api/visitors", keyEnv: "PEBBLE_BROOK_VISITORS_KEY" },
   },
+  // Ready ahead of website and social access; figures show once connected.
+  {
+    slug: "my-private-gp-dashboard",
+    name: "My Private GP",
+    heading: "My Private GP's Analytics Dashboard",
+    reportTitle: "Website & Social Media Analytics",
+    embedUrl: "",
+  },
+  {
+    slug: "tiny-tots-dashboard",
+    name: "Tiny Tots",
+    heading: "Tiny Tots' Analytics Dashboard",
+    reportTitle: "Website & Social Media Analytics",
+    embedUrl: "",
+  },
 ];
 
 export const DASHBOARD_SLUGS = new Set(CLIENT_DASHBOARDS.map((c) => c.slug));

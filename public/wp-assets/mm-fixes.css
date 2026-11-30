@@ -277,8 +277,9 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
   text-wrap: balance;
 }
 /* Client logo at the top of each client dashboard header. Wide logos are
-   capped by width and tall ones by height so they read at a similar size. */
-.mm-dash-client-logo {
+   capped by width and tall ones by height so they read at a similar size.
+   Qualified so it beats the site-wide ".wp-site-blocks img { max-width: 100% }". */
+.mm-contact-intro img.mm-dash-client-logo {
   display: block;
   width: auto;
   height: auto;
@@ -288,7 +289,7 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
   object-fit: contain;
 }
 @media (max-width: 640px) {
-  .mm-dash-client-logo {
+  .mm-contact-intro img.mm-dash-client-logo {
     max-width: 150px;
     max-height: 62px;
     margin-bottom: 16px;
