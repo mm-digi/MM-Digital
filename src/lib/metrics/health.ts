@@ -17,6 +17,12 @@ const NOT_SET_UP = new Set(["tors-vodka-dashboard"]);
 
 // Figures from 3+ days ago means two whole days have gone missing.
 const STALE_AFTER_DAYS = 3;
+// Google Analytics has no figures at all for a day nobody visited, so for small
+// sites a few empty days are normal. The website counts as stopped only when the
+// morning sync couldn't read the property (its rows weren't refreshed), and as
+// quiet after this many days with no visits recorded, which is worth checking
+// the tracking code is still on the site but isn't a broken connection.
+const QUIET_AFTER_DAYS = 14;
 const LOOKBACK_DAYS = 45;
 // Ad accounts only report on days ads run, and LinkedIn only on days with
 // activity, so a gap there is normal and not watched.
@@ -38,6 +44,9 @@ export type DataProblem = {
   lastDate: string | null;
   daysAgo: number | null;
   isNew: boolean;
+  // Website only: "unread" when the sync couldn't read Google Analytics (lastDate
+  // is then the last day it could), "quiet" when it can but nobody has visited.
+  reason?: "unread" | "quiet";
 };
 
 export type HealthReport = {
@@ -58,11 +67,13 @@ function daysBetween(from: string, to: string) {
 async function latestDates(clientIds: string[], since: string) {
   const supabase = createAdminClient();
   const latest = new Map<string, string>();
+  // When each client's figures were last written by the sync, per source.
+  const refreshed = new Map<string, string>();
   const page = 1000;
   for (let from = 0; ; from += page) {
     const { data, error } = await supabase
       .from("daily_metrics")
-      .select("client_id, source, date")
+      .select("client_id, source, date, updated_at")
       .in("client_id", clientIds)
       .gte("date", since)
       .order("date", { ascending: true })
@@ -72,10 +83,12 @@ async function latestDates(clientIds: string[], since: string) {
       const key = `${row.client_id}|${row.source}`;
       const date = String(row.date);
       if (!latest.has(key) || date > latest.get(key)!) latest.set(key, date);
+      const written = row.updated_at ? String(row.updated_at).slice(0, 10) : "";
+      if (written && (!refreshed.has(key) || written > refreshed.get(key)!)) refreshed.set(key, written);
     }
     if (!data || data.length < page) break;
   }
-  return latest;
+  return { latest, refreshed };
 }
 
 // Same spellings findClient tries for a dashboard slug, without a query each.
@@ -101,7 +114,9 @@ export async function checkDataHealth(syncErrors: string[] = [], now = new Date(
     client: matchClient(rows || [], dashboard.slug),
   }));
   const ids = clients.flatMap(({ client }) => (client ? [client.id] : []));
-  const latest = ids.length ? await latestDates(ids, since) : new Map<string, string>();
+  const { latest, refreshed } = ids.length
+    ? await latestDates(ids, since)
+    : { latest: new Map<string, string>(), refreshed: new Map<string, string>() };
 
   const problems: DataProblem[] = [];
   let healthy = 0;
@@ -118,6 +133,18 @@ export async function checkDataHealth(syncErrors: string[] = [], now = new Date(
     for (const source of sources) {
       const lastDate = latest.get(`${client!.id}|${source}`)!;
       const daysAgo = daysBetween(lastDate, today);
+      if (source === "ga4") {
+        const readOn = refreshed.get(`${client!.id}|${source}`) ?? lastDate;
+        const unreadFor = daysBetween(readOn, today);
+        if (unreadFor >= STALE_AFTER_DAYS) {
+          ok = false;
+          problems.push({ slug: dashboard.slug, name: dashboard.name, source, lastDate: readOn, daysAgo: unreadFor, isNew: unreadFor === STALE_AFTER_DAYS, reason: "unread" });
+        } else if (daysAgo >= QUIET_AFTER_DAYS) {
+          ok = false;
+          problems.push({ slug: dashboard.slug, name: dashboard.name, source, lastDate, daysAgo, isNew: daysAgo === QUIET_AFTER_DAYS, reason: "quiet" });
+        }
+        continue;
+      }
       if (daysAgo >= STALE_AFTER_DAYS) {
         ok = false;
         problems.push({ slug: dashboard.slug, name: dashboard.name, source, lastDate, daysAgo, isNew: daysAgo === STALE_AFTER_DAYS });
@@ -135,6 +162,12 @@ function prettyDate(value: string) {
 
 function describe(problem: DataProblem) {
   if (!problem.lastDate) return `No figures in the last ${LOOKBACK_DAYS} days`;
+  if (problem.reason === "unread") {
+    return `Couldn't read Google Analytics since ${prettyDate(problem.lastDate)} (${problem.daysAgo} days)`;
+  }
+  if (problem.reason === "quiet") {
+    return `No visits recorded since ${prettyDate(problem.lastDate)} (${problem.daysAgo} days). Check the tracking code is still on the site`;
+  }
   return `Last figures ${prettyDate(problem.lastDate)} (${problem.daysAgo} days ago)`;
 }
 
