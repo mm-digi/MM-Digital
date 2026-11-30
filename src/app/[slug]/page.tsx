@@ -54,6 +54,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (isUnpublished(slug)) return { robots: { index: false, follow: false } };
   const dashboard = getDashboard(slug);
   const html = dashboard ? null : readWpPage(slug);
+  // No dashboard or page by this name: the page renders the 404.
+  if (!dashboard && !html) return { title: "Page not found", robots: { index: false, follow: false } };
   const post = html ? blogDetails(html) : null;
   const title =
     dashboard?.name || TITLE_OVERRIDES[slug] || (html && extractTitleFromHtml(html)) || slug.replace(/-/g, " ");
