@@ -5,6 +5,7 @@
 const CASE_STUDIES = [
   { slug: "lost-in-hound-case-study", name: "Lost In Hound", line: "From brand concept to thriving ecommerce brand", image: "/media/work/lost-in-hound-photo.webp" },
   { slug: "oriels-case-study", name: "Oriels Exeter", line: "One of the city’s most in-demand venues", image: "/media/work/oriels-photo.webp" },
+  { slug: "pebble-brook-clinic-case-study", name: "Pebble Brook Clinic", line: "A complete CRM, booking and marketing rebuild", image: "/media/work/pebble-brook-photo.webp" },
   { slug: "yvonne-coombers-case-study", name: "Yvonne Coomber", line: "Growing an artist’s online presence and reach", image: "/media/work/yvonne.webp" },
   { slug: "auric-performance-case-study", name: "Auric Performance", line: "A brand and digital presence built from scratch", image: "/media/work/auric-photo.webp" },
   { slug: "waldrons-patisseries-case-study", name: "Waldron’s Patisserie", line: "Expanding reach across UK foodservice", image: "/media/work/waldrons.webp" },
