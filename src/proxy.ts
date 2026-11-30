@@ -8,6 +8,22 @@ function secretKey() {
   return new TextEncoder().encode(AUTH_SECRET_VALUE);
 }
 
+// MM Academy isn't launched yet. To open it to the public, revert the commit
+// that added this (it also hides the menu links, sitemap entries and privacy
+// policy section until launch).
+const ACADEMY_TEAM_ONLY = true;
+
+async function isStaff(request: NextRequest) {
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  if (!token) return false;
+  try {
+    const { payload } = await jwtVerify(token, secretKey());
+    return payload.role === "staff";
+  } catch {
+    return false;
+  }
+}
+
 async function refreshAcademySession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -41,6 +57,13 @@ export async function proxy(request: NextRequest) {
 
   // Academy pages use Supabase Auth for students; refresh their session here.
   if (request.nextUrl.pathname === "/academy" || request.nextUrl.pathname.startsWith("/academy/")) {
+    // Until launch, only the MM Digital team (staff client-portal logins) can
+    // see the academy. Everyone else is sent to the login page.
+    if (ACADEMY_TEAM_ONLY && !(await isStaff(request))) {
+      const login = new URL("/login/", request.url);
+      login.searchParams.set("redirect", request.nextUrl.pathname + request.nextUrl.search);
+      return NextResponse.redirect(login);
+    }
     return refreshAcademySession(request);
   }
 

@@ -4,7 +4,6 @@ import path from "node:path";
 import { DASHBOARD_SLUGS } from "@/lib/clients";
 import { isUnpublished } from "@/lib/schedule";
 import { blogDetails } from "@/lib/seo";
-import { listCourses } from "@/lib/academy/courses";
 
 // Rebuild every 15 minutes so scheduled posts join the sitemap once live.
 export const revalidate = 900;
@@ -44,13 +43,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority,
       };
     }),
-    { url: `${SITE_URL}/academy/`, changeFrequency: "weekly" as const, priority: 0.8 },
-    ...listCourses()
-      .filter((course) => course.published)
-      .map((course) => ({
-        url: `${SITE_URL}/academy/${course.slug}/`,
-        changeFrequency: "monthly" as const,
-        priority: 0.7,
-      })),
   ];
 }
