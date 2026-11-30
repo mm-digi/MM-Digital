@@ -53,40 +53,45 @@ export default function LiveVisitors({ slug }: { slug: string }) {
       ]
     : [];
 
+  // Same cards and type as the Performance snapshot below, so the panel reads
+  // as part of the dashboard rather than a separate widget.
   return (
-    <section className="px-6 pb-2 pt-10">
-      <div className="mx-auto max-w-[1600px] space-y-6">
+    <section className="px-6 pb-0 pt-10">
+      <div className="mx-auto max-w-[1600px] space-y-10">
         <div>
           <span className="eyebrow mb-2 block">Right now</span>
           <h2 className="font-serif text-3xl">Live website visitors</h2>
+          <p className="mt-4 max-w-4xl text-[1.08rem] leading-8 text-[#cfcfcf]">
+            Everyone on the website and booking pages, counted without cookies, so these are higher than Google Analytics.
+          </p>
           <p className="mt-3 text-sm text-white/50">
             {time ? `Updates every 30 seconds, last at ${time}.` : "Loading…"}
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {stats.map(([label, value], i) => (
-            <div key={label} className={`mm-card p-6 ${i === 0 ? "border-[#ff808b]" : ""}`}>
-              <p className="text-sm text-white/60">{label}</p>
-              <p className={`mt-2 font-serif text-4xl ${i === 0 ? "text-[#ff808b]" : ""}`}>{value ?? "–"}</p>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {stats.map(([label, value]) => (
+            <div key={label} className="mm-card p-4 sm:p-5">
+              <div className="text-xs text-[#cfcfcf] sm:text-sm">{label}</div>
+              <div className="mt-2 text-xl font-bold text-[#ff808b] sm:text-2xl">{value ?? "–"}</div>
             </div>
           ))}
         </div>
         {lists.length > 0 && (
           <div className="grid gap-4 lg:grid-cols-2">
             {lists.map(([title, pages, empty]) => (
-              <div key={title} className="mm-card p-6">
-                <p className="mb-3 font-semibold">{title}</p>
+              <div key={title} className="mm-card p-5">
+                <h3 className="mb-4 font-serif text-xl">{title}</h3>
                 {pages.length === 0 ? (
-                  <p className="text-sm text-white/60">{empty}</p>
+                  <p className="text-sm text-[#cfcfcf]">{empty}</p>
                 ) : (
-                  <ul className="space-y-2">
+                  <dl className="space-y-1.5 text-sm" style={{ margin: 0 }}>
                     {pages.slice(0, 8).map((p) => (
-                      <li key={p.path} className="flex justify-between gap-4 text-[#cfcfcf]">
-                        <span>{p.name}</span>
-                        <span className="font-semibold text-white">{p.people}</span>
-                      </li>
+                      <div key={p.path} className="flex items-baseline justify-between gap-3">
+                        <dt className="text-[#cfcfcf]">{p.name}</dt>
+                        <dd className="font-bold text-[#ff808b]" style={{ margin: 0 }}>{p.people}</dd>
+                      </div>
                     ))}
-                  </ul>
+                  </dl>
                 )}
               </div>
             ))}
