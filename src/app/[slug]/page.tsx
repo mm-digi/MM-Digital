@@ -22,10 +22,13 @@ const TITLE_OVERRIDES: Record<string, string> = {
   "local-seo-how-to-get-your-business-found-on-google": "Local SEO: Get Your Business Found on Google",
   "christmas-marketing-plan-for-small-businesses": "Your 6-Week Christmas Marketing Plan",
   "year-end-marketing-review-for-small-businesses": "Year-End Marketing Review for Small Businesses",
+  "january-marketing-for-small-businesses": "January Marketing for Small Businesses",
 };
 
 // Hand-written meta descriptions, used instead of the first paragraph.
 const DESCRIPTION_OVERRIDES: Record<string, string> = {
+  "january-marketing-for-small-businesses":
+    "January is when customers make fresh decisions. Seven practical ways small businesses can win new customers in the new year reset.",
   "year-end-marketing-review-for-small-businesses":
     "Before you switch off for Christmas, review your year. A simple year-end marketing review for small businesses, plus how to plan 2027.",
   "christmas-marketing-plan-for-small-businesses":

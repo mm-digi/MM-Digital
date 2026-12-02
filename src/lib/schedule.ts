@@ -5,6 +5,7 @@
 export const SCHEDULED_POSTS: Record<string, string> = {
   "local-seo-how-to-get-your-business-found-on-google": "2026-10-02T00:00:00+01:00",
   "christmas-marketing-plan-for-small-businesses": "2026-11-02T00:00:00+00:00",
+  "january-marketing-for-small-businesses": "2027-01-02T00:00:00+00:00",
 };
 
 // Pages taken off the site for now: they 404 and stay out of the sitemap, but
