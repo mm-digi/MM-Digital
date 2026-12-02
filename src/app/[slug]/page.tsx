@@ -21,10 +21,13 @@ const TITLE_OVERRIDES: Record<string, string> = {
   "why-most-businesses-waste-their-ad-spend-and-what-to-do-instead": "Why Businesses Waste Ad Spend & How to Fix It",
   "local-seo-how-to-get-your-business-found-on-google": "Local SEO: Get Your Business Found on Google",
   "christmas-marketing-plan-for-small-businesses": "Your 6-Week Christmas Marketing Plan",
+  "year-end-marketing-review-for-small-businesses": "Year-End Marketing Review for Small Businesses",
 };
 
 // Hand-written meta descriptions, used instead of the first paragraph.
 const DESCRIPTION_OVERRIDES: Record<string, string> = {
+  "year-end-marketing-review-for-small-businesses":
+    "Before you switch off for Christmas, review your year. A simple year-end marketing review for small businesses, plus how to plan 2027.",
   "christmas-marketing-plan-for-small-businesses":
     "Christmas is won in November. A week-by-week festive marketing plan for small businesses, from Black Friday to the last-minute shoppers.",
   "local-seo-how-to-get-your-business-found-on-google":
