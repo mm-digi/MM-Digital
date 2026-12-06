@@ -193,7 +193,9 @@ export const CLIENT_DASHBOARDS: ClientDashboard[] = [
     heading: "Pebble Brook Clinic's Analytics Dashboard",
     reportTitle: "Website, Facebook & Instagram Analytics",
     embedUrl: "",
-    liveVisitors: { url: "https://www.pebblebrookclinic.co.uk/book/api/visitors", keyEnv: "PEBBLE_BROOK_VISITORS_KEY" },
+    // The booking app's own address, not the website's: one Vercel request instead of two,
+    // and server-to-server calls aren't caught by the website's bot protection.
+    liveVisitors: { url: "https://pebble-brook-bookings-4yxc.vercel.app/book/api/visitors", keyEnv: "PEBBLE_BROOK_VISITORS_KEY" },
   },
   // Ready ahead of website and social access; figures show once connected.
   {
