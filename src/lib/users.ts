@@ -19,7 +19,6 @@ export const CLIENT_USERS: ClientUser[] = [
   { username: "captrad", slug: "captrad-dashboard", passwordHash: "$2b$12$ZxqcR1G85rbOEfoDt5zN7urtlRQ8yJCiRda78iX2KzibR401Ef7yu" },
   { username: "vaala-client", slug: "vaala-dashboard", passwordHash: "$2b$12$k4vuUWoGm9Xfcs7XrXjF5./Vi243rwQ7rno2JnltKEut8WkFN5zL6" },
   { username: "waldrons-patisserie-client", slug: "waldrons-patisserie-dashboard", passwordHash: "$2b$12$cGd9wB7bmux.e3UydjHSIOs9kzrWJFeM3H45gmbPmX56cCYWq0yuK" },
-  { username: "brs-bristol", slug: "brs-bristol-dashboard", passwordHash: "$2b$12$I6OOPz4EMSeBTbfjOXqSWuhagToYlWe.qXCzgMRUoHBijgHnTGcKG" },
   { username: "evolution-padel", slug: "evolution-padel-2", passwordHash: "$2b$12$wMWktOwx05fzs0y/bSTzY.THddkgHzQRcD/O9njPm5jhPQoyBnCsG" },
   { username: "new-reflexions", slug: "new-reflexions-dashboard", passwordHash: "$2b$12$8fDfkxHMo6ELBcqxKHvMxum6KeXKH4S4vVX0Aq6KyXBwv6W5XIM2." },
   { username: "search-mortgage-solutions", slug: "search-mortgage-solutions-dashboard", passwordHash: "$2b$12$KsWIrbJrqISpWkGFtOcIBuJfOB/gtVNMitDXoXqth5wEGkvnpiZ5y" },

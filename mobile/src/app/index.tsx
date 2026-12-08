@@ -2,6 +2,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useAuth } from "@/lib/auth-context";
+import StarField from "@/components/StarField";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
 
 // The front door: the logo and two paths, one for clients (their live
@@ -11,8 +12,10 @@ export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
 
   return (
+    <View style={styles.flex}>
+    <StarField />
     <ScrollView
-      style={styles.flex}
+      style={styles.transparent}
       contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl }]}
     >
       <View style={styles.brand}>
@@ -34,7 +37,7 @@ export default function WelcomeScreen() {
           accessibilityLabel={token ? "Open your dashboard" : "Client login"}
         >
           <Text style={styles.eyebrowDark}>For our clients</Text>
-          <Text style={styles.cardTitleDark}>{token ? "Your dashboard" : "Client login"}</Text>
+          <Text style={styles.cardTitleDark}>{token ? "Your Dashboard" : "Client login"}</Text>
           <Text style={styles.cardBodyDark}>
             See your live results, ask us anything and get straight through to the team.
           </Text>
@@ -47,7 +50,7 @@ export default function WelcomeScreen() {
           accessibilityRole="button"
           accessibilityLabel="Explore MM Digital"
         >
-          <Text style={styles.eyebrow}>Everyone else</Text>
+          <Text style={styles.eyebrow}>Discover more</Text>
           <Text style={styles.cardTitle}>Explore MM Digital</Text>
           <Text style={styles.cardBody}>
             What we do, the results we get for brands like yours, free marketing insights, and a quick way to ask us a
@@ -60,11 +63,13 @@ export default function WelcomeScreen() {
         </Pressable>
       </View>
     </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
+  transparent: { flex: 1, backgroundColor: "transparent" },
   scroll: { flexGrow: 1, justifyContent: "center", padding: spacing.lg },
   brand: { alignItems: "center", marginBottom: spacing.xl },
   logo: { width: 220, height: 152 },
@@ -86,7 +91,7 @@ const styles = StyleSheet.create({
   cardPrimary: { backgroundColor: colors.pink, borderColor: colors.pink },
   pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
   eyebrow: { color: colors.pink, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" },
-  eyebrowDark: { color: "rgba(0,0,0,0.6)", fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" },
+  eyebrowDark: { color: "#fff", fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" },
   cardTitle: { color: colors.text, fontFamily: fonts.serif, fontSize: 24, marginTop: 6 },
   cardTitleDark: { color: "#000", fontFamily: fonts.serif, fontSize: 24, marginTop: 6 },
   cardBody: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: spacing.sm },

@@ -115,14 +115,6 @@ export const CLIENT_DASHBOARDS: ClientDashboard[] = [
       "https://datastudio.google.com/embed/reporting/4d0850a6-5816-4703-8b06-6418a199fa67/page/p_yeysb0b33d",
   },
   {
-    slug: "brs-bristol-dashboard",
-    name: "BRS Bristol",
-    heading: "BRS Bristol's Analytics Dashboard",
-    reportTitle: "Website, Facebook, Instagram & LinkedIn Analytics",
-    embedUrl:
-      "https://datastudio.google.com/embed/reporting/af0bde39-a32f-44a9-8f4e-5cceaa864c07/page/p_7b0e3ci73d",
-  },
-  {
     slug: "evolution-padel-2",
     name: "Evolution Padel",
     heading: "Evolution Padel's Analytics Dashboard",
@@ -202,13 +194,6 @@ export const CLIENT_DASHBOARDS: ClientDashboard[] = [
     slug: "my-private-gp-dashboard",
     name: "My Private GP",
     heading: "My Private GP's Analytics Dashboard",
-    reportTitle: "Website & Social Media Analytics",
-    embedUrl: "",
-  },
-  {
-    slug: "tiny-tots-dashboard",
-    name: "Tiny Tots",
-    heading: "Tiny Tots' Analytics Dashboard",
     reportTitle: "Website & Social Media Analytics",
     embedUrl: "",
   },
