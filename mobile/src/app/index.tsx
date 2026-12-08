@@ -1,207 +1,98 @@
-import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useAuth } from "@/lib/auth-context";
-import { absoluteUrl, fetchClients, type DashboardInfo } from "@/lib/api";
-import { colors, radius, spacing } from "@/lib/theme";
-import Dashboard from "@/components/Dashboard";
+import { colors, fonts, radius, spacing } from "@/lib/theme";
 
-// Home: a client goes straight to their own dashboard; MM Digital staff get a
-// list of every client to choose from.
-export default function HomeScreen() {
-  const auth = useAuth();
+// The front door: the logo and two paths, one for clients (their live
+// dashboard) and one for everyone else (who we are, our work, insights, help).
+export default function WelcomeScreen() {
+  const { token, isLoading } = useAuth();
   const insets = useSafeAreaInsets();
-  const [staff, setStaff] = useState<boolean | null>(null);
-  const [clients, setClients] = useState<DashboardInfo[]>([]);
-  const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  const [refreshing, setRefreshing] = useState(false);
-  const { token, isLoading, signOut } = auth;
-
-  const load = useCallback(async () => {
-    if (!token) return;
-    const result = await fetchClients(token);
-    if (!result.ok) {
-      setError(result.error);
-      if (result.unauthorized) await signOut();
-    } else {
-      setStaff(result.staff);
-      setClients(result.clients);
-      setError("");
-    }
-    setRefreshing(false);
-  }, [token, signOut]);
-
-  useEffect(() => {
-    if (isLoading) return;
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-    load();
-  }, [isLoading, token, load]);
-
-  if (!token) return null;
-
-  if (error && staff === null) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.errorText}>{error}</Text>
-        <Pressable style={styles.retryButton} onPress={load}>
-          <Text style={styles.retryText}>Try again</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  if (staff === null) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.pink} size="large" />
-      </View>
-    );
-  }
-
-  if (!staff) return <Dashboard />;
-
-  const needle = query.trim().toLowerCase();
-  const shown = needle ? clients.filter((client) => client.name.toLowerCase().includes(needle)) : clients;
 
   return (
-    <FlatList
+    <ScrollView
       style={styles.flex}
-      contentContainerStyle={[styles.list, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}
-      data={shown}
-      keyExtractor={(client) => client.slug}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => {
-            setRefreshing(true);
-            load();
-          }}
-          tintColor={colors.pink}
+      contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl }]}
+    >
+      <View style={styles.brand}>
+        <Image
+          source={require("../../assets/logo-mark.png")}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityLabel="MM Digital"
         />
-      }
-      ListHeaderComponent={
-        <View style={styles.header}>
-          <View style={styles.headerBar}>
-            <View />
-            <Pressable onPress={() => signOut()} hitSlop={12} accessibilityRole="button">
-              <Text style={styles.signOut}>Sign out</Text>
-            </Pressable>
-          </View>
-          <Text style={styles.eyebrow}>Team access</Text>
-          <Text style={styles.title}>Client dashboards</Text>
-          <Text style={styles.subtitle}>
-            {clients.length} clients. Tap one to open their live dashboard.
+        <Text style={styles.tagline}>Your Digital Growth Partner</Text>
+      </View>
+
+      <View style={styles.paths}>
+        <Pressable
+          style={({ pressed }) => [styles.card, styles.cardPrimary, pressed && styles.pressed]}
+          onPress={() => router.push(token ? "/dashboard" : "/login")}
+          disabled={isLoading}
+          accessibilityRole="button"
+          accessibilityLabel={token ? "Open your dashboard" : "Client login"}
+        >
+          <Text style={styles.eyebrowDark}>For our clients</Text>
+          <Text style={styles.cardTitleDark}>{token ? "Your dashboard" : "Client login"}</Text>
+          <Text style={styles.cardBodyDark}>
+            See your live results, ask us anything and get straight through to the team.
           </Text>
-          <TextInput
-            style={styles.search}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search clients"
-            placeholderTextColor={colors.textFaint}
-            autoCorrect={false}
-            autoCapitalize="none"
-            clearButtonMode="while-editing"
-            accessibilityLabel="Search clients"
-          />
-        </View>
-      }
-      ListEmptyComponent={<Text style={styles.subtitle}>No clients match “{query}”.</Text>}
-      renderItem={({ item }) => {
-        const logo = absoluteUrl(item.logo);
-        return (
-          <Pressable
-            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-            onPress={() => router.push({ pathname: "/client/[slug]", params: { slug: item.slug } })}
-            accessibilityRole="button"
-            accessibilityLabel={`Open ${item.name}'s dashboard`}
-          >
-            <View style={styles.logoBox}>
-              {logo ? (
-                <Image source={{ uri: logo }} style={styles.logo} resizeMode="contain" />
-              ) : (
-                <Text style={styles.initial}>{item.name.charAt(0)}</Text>
-              )}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{item.name}</Text>
-              {item.liveVisitors ? <Text style={styles.live}>● Live visitors</Text> : null}
-            </View>
-            <Text style={styles.chevron}>›</Text>
-          </Pressable>
-        );
-      }}
-    />
+          <Text style={styles.cardCtaDark}>{token ? "Open dashboard ›" : "Log in ›"}</Text>
+        </Pressable>
+
+        <Pressable
+          style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+          onPress={() => router.push("/explore")}
+          accessibilityRole="button"
+          accessibilityLabel="Explore MM Digital"
+        >
+          <Text style={styles.eyebrow}>Everyone else</Text>
+          <Text style={styles.cardTitle}>Explore MM Digital</Text>
+          <Text style={styles.cardBody}>
+            What we do, the results we get for brands like yours, free marketing insights, and a quick way to ask us a
+            question.
+          </Text>
+          <View style={styles.ctaRow}>
+            <Text style={styles.cardCta}>Take a look</Text>
+            <Image source={require("../../assets/arrow.png")} style={styles.arrow} resizeMode="contain" accessible={false} />
+          </View>
+        </Pressable>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
-  list: { padding: spacing.lg, gap: spacing.sm },
-  centered: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: spacing.lg,
-  },
-  errorText: { color: colors.textMuted, textAlign: "center", marginBottom: spacing.md },
-  retryButton: { backgroundColor: colors.pink, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: spacing.lg },
-  retryText: { color: "#fff", fontWeight: "700" },
-  header: { marginBottom: spacing.sm },
-  headerBar: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.md },
-  signOut: { color: colors.textMuted, fontSize: 14 },
-  eyebrow: { color: colors.pink, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
-  title: { color: colors.text, fontSize: 26, fontWeight: "700" },
-  subtitle: { color: colors.textMuted, fontSize: 14, marginTop: 4, marginBottom: spacing.md },
-  search: {
-    backgroundColor: colors.inputBackground,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: radius.pill,
+  scroll: { flexGrow: 1, justifyContent: "center", padding: spacing.lg },
+  brand: { alignItems: "center", marginBottom: spacing.xl },
+  logo: { width: 220, height: 152 },
+  tagline: {
     color: colors.text,
-    paddingVertical: 12,
-    paddingHorizontal: spacing.md,
-    fontSize: 15,
+    fontFamily: fonts.serif,
+    fontSize: 22,
+    textAlign: "center",
+    marginTop: spacing.md,
   },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
+  paths: { gap: spacing.md },
+  card: {
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    borderRadius: radius.md,
-    padding: spacing.sm,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
   },
-  rowPressed: { borderColor: colors.pink },
-  logoBox: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.sm,
-    backgroundColor: "rgba(255,255,255,0.04)",
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  logo: { width: 48, height: 48 },
-  initial: { color: colors.pink, fontSize: 22, fontWeight: "700" },
-  name: { color: colors.text, fontSize: 16, fontWeight: "600" },
-  live: { color: "#4ade80", fontSize: 12, marginTop: 2 },
-  chevron: { color: colors.textFaint, fontSize: 26, paddingHorizontal: spacing.xs },
+  cardPrimary: { backgroundColor: colors.pink, borderColor: colors.pink },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  eyebrow: { color: colors.pink, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" },
+  eyebrowDark: { color: "rgba(0,0,0,0.6)", fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" },
+  cardTitle: { color: colors.text, fontFamily: fonts.serif, fontSize: 24, marginTop: 6 },
+  cardTitleDark: { color: "#000", fontFamily: fonts.serif, fontSize: 24, marginTop: 6 },
+  cardBody: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: spacing.sm },
+  cardBodyDark: { color: "rgba(0,0,0,0.75)", fontSize: 15, lineHeight: 22, marginTop: spacing.sm },
+  cardCta: { color: colors.pink, fontWeight: "700" },
+  cardCtaDark: { color: "#000", fontWeight: "700", marginTop: spacing.md },
+  ctaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
+  arrow: { width: 72, height: 22 },
 });

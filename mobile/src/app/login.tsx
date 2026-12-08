@@ -13,6 +13,7 @@ import {
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { login } from "@/lib/api";
+import { emailUs } from "@/lib/links";
 import { useAuth } from "@/lib/auth-context";
 import { colors, radius, spacing } from "@/lib/theme";
 
@@ -38,7 +39,7 @@ export default function LoginScreen() {
       return;
     }
     await auth.signIn(result.token, result.name);
-    router.replace("/");
+    router.replace("/dashboard");
   }
 
   return (
@@ -50,6 +51,22 @@ export default function LoginScreen() {
         contentContainerStyle={[styles.scroll, { paddingTop: Math.max(insets.top, spacing.lg) }]}
         keyboardShouldPersistTaps="handled"
       >
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+          hitSlop={12}
+          style={styles.backLink}
+          accessibilityRole="button"
+        >
+          <Text style={styles.helpText}>‹ Home</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+          hitSlop={12}
+          style={styles.backLink}
+          accessibilityRole="button"
+        >
+          <Text style={styles.helpText}>‹ Home</Text>
+        </Pressable>
         <Text style={styles.eyebrow}>Client Access</Text>
         <Text style={styles.title}>Login</Text>
         <Text style={styles.subtitle}>Sign in to view your live analytics dashboard.</Text>
@@ -88,6 +105,19 @@ export default function LoginScreen() {
         >
           {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Log In</Text>}
         </Pressable>
+
+        <View style={styles.help}>
+          <Pressable onPress={() => emailUs("Help logging in to my dashboard")} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.helpText}>
+              Forgotten your login? <Text style={styles.helpLink}>Email us</Text>
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => router.replace("/explore")} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.helpText}>
+              Not a client yet? <Text style={styles.helpLink}>Explore MM Digital</Text>
+            </Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -95,6 +125,10 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
+  backLink: { alignSelf: "flex-start", marginBottom: spacing.xl },
+  help: { marginTop: spacing.xl, gap: spacing.md, alignItems: "center" },
+  helpText: { color: colors.textMuted, fontSize: 14 },
+  helpLink: { color: colors.pink, fontWeight: "600" },
   scroll: {
     flexGrow: 1,
     justifyContent: "center",

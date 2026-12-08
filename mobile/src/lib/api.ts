@@ -169,3 +169,48 @@ export async function fetchLiveVisitors(token: string, slug: string) {
   );
   return result;
 }
+
+// ---- Explore MM Digital (public, no sign-in) ----
+
+export type Service = { title: string; body: string; points: string[]; stat: string | null; icon: string | null; photo: string | null };
+export type WorkItem = { title: string; photo: string | null; phone: string | null; website: string | null; caseStudy: string | null };
+export type BlogPost = { title: string; excerpt: string; date: string | null; image: string | null; url: string };
+
+export type MobileContent = {
+  tagline: string;
+  intro: string;
+  proof: string[];
+  services: Service[];
+  work: WorkItem[];
+  blogs: BlogPost[];
+  contact: { email: string; phone: string; bookCall: string; website: string };
+  academy: { comingSoon: boolean; url: string };
+};
+
+export async function fetchContent(): Promise<({ ok: true } & MobileContent) | Failure> {
+  try {
+    const res = await fetch(`${API_URL}/api/mobile/content/`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || "Could not load this page." };
+    return { ok: true, ...(data as MobileContent) };
+  } catch {
+    return { ok: false, error: "Could not reach the server. Check your connection." };
+  }
+}
+
+export type Question = { name: string; email: string; phone: string; message: string; _hp: string; _t: number };
+
+export async function sendQuestion(question: Question, token: string | null): Promise<{ ok: true } | Failure> {
+  try {
+    const res = await fetch(`${API_URL}/api/mobile/question/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(question),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || "Sorry, we couldn't send that." };
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not reach the server. Check your connection." };
+  }
+}

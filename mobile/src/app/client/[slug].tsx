@@ -9,14 +9,14 @@ export default function ClientDashboardScreen() {
   const { token, isLoading } = useAuth();
 
   useEffect(() => {
-    if (!isLoading && !token) router.replace("/login");
+    if (!isLoading && !token) router.replace("/");
   }, [isLoading, token]);
 
   if (!token || !slug) return null;
   return (
     <Dashboard
       slug={slug}
-      onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))}
     />
   );
 }

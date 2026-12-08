@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Image,
-  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -11,6 +10,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { callUs, emailUs } from "@/lib/links";
 import { useAuth } from "@/lib/auth-context";
 import {
   absoluteUrl,
@@ -22,7 +23,7 @@ import {
   type PeriodBlock,
 } from "@/lib/api";
 import { formatChange, formatDateRange, formatNumber } from "@/lib/format";
-import { colors, radius, spacing } from "@/lib/theme";
+import { colors, fonts, radius, spacing } from "@/lib/theme";
 import AskMM from "@/components/AskMM";
 import ChannelTable from "@/components/ChannelTable";
 import LineChart from "@/components/LineChart";
@@ -34,7 +35,6 @@ import StatTile from "@/components/StatTile";
 // visitors (where there's a feed), Performance snapshot, month by month,
 // channel charts, campaigns, channel breakdowns, and the Ask MM chat.
 
-const PHONE = "07880601123";
 
 const TILES: { key: keyof MetricTotals; label: string; prefix: string }[] = [
   { key: "sessions", label: "Website sessions", prefix: "" },
@@ -221,7 +221,9 @@ function Header({ data, title, onBack }: { data: DashboardData | null; title: st
             <Text style={styles.headerLink}>‹ All clients</Text>
           </Pressable>
         ) : (
-          <View />
+          <Pressable onPress={() => router.replace("/")} hitSlop={12} accessibilityRole="button">
+            <Text style={styles.headerLink}>‹ Home</Text>
+          </Pressable>
         )}
         <Pressable onPress={() => auth.signOut()} hitSlop={12} accessibilityRole="button">
           <Text style={styles.headerLink}>Sign out</Text>
@@ -232,9 +234,21 @@ function Header({ data, title, onBack }: { data: DashboardData | null; title: st
       ) : null}
       <Text style={styles.eyebrow}>Live updates</Text>
       <Text style={styles.title}>{data?.dashboard?.heading || title}</Text>
-      <Pressable style={styles.callButton} onPress={() => Linking.openURL(`tel:${PHONE}`)} accessibilityRole="button">
-        <Text style={styles.callText}>Speak to us</Text>
-      </Pressable>
+      <View style={styles.contactRow}>
+        <Pressable style={styles.callButton} onPress={callUs} accessibilityRole="button">
+          <Text style={styles.callText}>Speak to us</Text>
+        </Pressable>
+        <Pressable
+          style={styles.outlineButton}
+          onPress={() => emailUs(`Question about ${title}'s dashboard`)}
+          accessibilityRole="button"
+        >
+          <Text style={styles.outlineText}>Email us</Text>
+        </Pressable>
+        <Pressable style={styles.outlineButton} onPress={() => router.push("/ask")} accessibilityRole="button">
+          <Text style={styles.outlineText}>Ask a question</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -374,9 +388,6 @@ const styles = StyleSheet.create({
   retryText: { color: "#fff", fontWeight: "700" },
   header: {
     marginBottom: spacing.xl,
-    borderLeftWidth: 2,
-    borderLeftColor: colors.pink,
-    paddingLeft: spacing.md,
   },
   headerBar: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.md },
   headerLink: { color: colors.textMuted, fontSize: 14 },
@@ -389,15 +400,22 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     marginBottom: 4,
   },
-  title: { color: colors.text, fontSize: 26, fontWeight: "700", lineHeight: 30 },
+  title: { color: colors.text, fontSize: 26, fontFamily: fonts.serif, lineHeight: 32 },
+  contactRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.md },
   callButton: {
-    alignSelf: "flex-start",
     backgroundColor: colors.pink,
     borderRadius: radius.pill,
     paddingVertical: 10,
-    paddingHorizontal: 20,
-    marginTop: spacing.md,
+    paddingHorizontal: 18,
   },
+  outlineButton: {
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.3)",
+    borderRadius: radius.pill,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  outlineText: { color: colors.text, fontWeight: "600" },
   callText: { color: "#fff", fontWeight: "700" },
   section: { marginBottom: spacing.xl },
   sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "700", marginBottom: 2 },

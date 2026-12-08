@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Insight } from "@/lib/api";
 import { colors, radius, spacing } from "@/lib/theme";
@@ -26,7 +26,7 @@ function Chat({ clientName, insights, onClose }: { clientName: string; insights:
   const [messages, setMessages] = useState<Message[]>([
     { from: "mm", lines: [`Hi ${clientName} 👋`, "I can answer questions about your latest marketing results. What would you like to know?"] },
   ]);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
