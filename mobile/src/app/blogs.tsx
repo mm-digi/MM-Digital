@@ -23,7 +23,7 @@ export default function BlogsScreen() {
         <Pressable
           key={post.url}
           style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
-          onPress={() => openPage(post.url)}
+          onPress={() => openPage(post.url, "Blog")}
           accessibilityRole="button"
         >
           {post.image ? <Image source={{ uri: post.image }} style={styles.image} /> : null}

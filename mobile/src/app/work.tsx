@@ -20,13 +20,13 @@ export default function WorkScreen() {
       <Text style={styles.intro}>Real brands we&apos;ve helped grow. Tap one to read the full case study.</Text>
       {content?.work.map((item) => (
         <View key={item.title} style={styles.card}>
-          <Pressable onPress={() => item.caseStudy && openPage(item.caseStudy)} accessibilityRole="button">
+          <Pressable onPress={() => item.caseStudy && openPage(item.caseStudy, "Our work")} accessibilityRole="button">
             {item.photo ? <Image source={{ uri: item.photo }} style={styles.photo} /> : null}
             <Text style={styles.cardTitle}>{item.title}</Text>
           </Pressable>
           <View style={styles.links}>
             {item.caseStudy ? (
-              <Pressable onPress={() => openPage(item.caseStudy!)} hitSlop={8} accessibilityRole="button">
+              <Pressable onPress={() => openPage(item.caseStudy!, "Our work")} hitSlop={8} accessibilityRole="button">
                 <Text style={styles.link}>Read the case study ›</Text>
               </Pressable>
             ) : null}

@@ -59,14 +59,6 @@ export default function LoginScreen() {
         >
           <Text style={styles.helpText}>‹ Home</Text>
         </Pressable>
-        <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-          hitSlop={12}
-          style={styles.backLink}
-          accessibilityRole="button"
-        >
-          <Text style={styles.helpText}>‹ Home</Text>
-        </Pressable>
         <Text style={styles.eyebrow}>Client Access</Text>
         <Text style={styles.title}>Login</Text>
         <Text style={styles.subtitle}>Sign in to view your live analytics dashboard.</Text>
