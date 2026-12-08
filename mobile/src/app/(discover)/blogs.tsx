@@ -3,7 +3,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useContent } from "@/lib/content";
 import { openPage } from "@/lib/links";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
-import ScreenHeader from "@/components/ScreenHeader";
 
 // Every published blog post. New posts appear here as soon as they go live on
 // the website.
@@ -13,9 +12,8 @@ export default function BlogsScreen() {
   return (
     <ScrollView
       style={styles.flex}
-      contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}
+      contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.xl }]}
     >
-      <ScreenHeader back="Explore" fallback="/explore" />
       <Text style={styles.eyebrow}>Free insights</Text>
       <Text style={styles.title}>The MM Digital blog</Text>
       <Text style={styles.intro}>Practical marketing advice for small businesses, every month.</Text>

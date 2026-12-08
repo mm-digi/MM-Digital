@@ -16,7 +16,6 @@ export const ALERT_TO = ["tash@mm-digi.co.uk", "info@mm-digi.co.uk"];
 const NOT_SET_UP = new Set([
   "tors-vodka-dashboard",
   "my-private-gp-dashboard",
-  "tiny-tots-dashboard",
 ]);
 
 // Figures from 3+ days ago means two whole days have gone missing.

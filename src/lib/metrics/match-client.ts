@@ -19,9 +19,6 @@ function compact(value: string) {
 }
 
 const ALIASES: Record<string, string> = {
-  brsallplumbingandheatingltd: "brsbristol",
-  brsplumbingheating: "brsbristol",
-  brsallplumbingandheating: "brsbristol",
   orielscomedyclub: "orielsexeter",
   auricperfomance: "auricperformance",
   // Yvonne Coomber's WooCommerce shop comes through as its domain.

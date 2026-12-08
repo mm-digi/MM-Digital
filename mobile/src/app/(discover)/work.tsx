@@ -3,7 +3,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useContent } from "@/lib/content";
 import { openPage } from "@/lib/links";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
-import ScreenHeader from "@/components/ScreenHeader";
 
 // Every case study from the Our Work page.
 export default function WorkScreen() {
@@ -12,9 +11,8 @@ export default function WorkScreen() {
   return (
     <ScrollView
       style={styles.flex}
-      contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}
+      contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.xl }]}
     >
-      <ScreenHeader back="Explore" fallback="/explore" />
       <Text style={styles.eyebrow}>Our work</Text>
       <Text style={styles.title}>The work and the results</Text>
       <Text style={styles.intro}>Real brands we&apos;ve helped grow. Tap one to read the full case study.</Text>
