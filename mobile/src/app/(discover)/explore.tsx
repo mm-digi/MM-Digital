@@ -57,8 +57,8 @@ const REVIEW_WIDTH = 280;
 const ACTIONS: { icon: string; label: string; onPress: () => void }[] = [
   { icon: "📅", label: "Book a free call", onPress: () => openPage(CONTACT.bookCall) },
   { icon: "💬", label: "Ask a question", onPress: () => router.push("/ask") },
-  { icon: "✉️", label: "Email us", onPress: () => emailUs() },
-  { icon: "📞", label: "Call us", onPress: () => callUs() },
+  { icon: "✉️", label: "Email\nus", onPress: () => emailUs() },
+  { icon: "📞", label: "Call\nus", onPress: () => callUs() },
 ];
 
 export default function ExploreScreen() {
