@@ -222,7 +222,7 @@ export default function ExploreScreen() {
             <Pressable style={[styles.button, { marginTop: 0 }]} onPress={() => openPage(CONTACT.bookCall)} accessibilityRole="button">
               <Text style={styles.buttonText}>Book a free call</Text>
             </Pressable>
-            <Image source={require("../../assets/arrow.png")} style={styles.arrow} resizeMode="contain" accessible={false} />
+            <Image source={require("../../../assets/arrow.png")} style={styles.arrow} resizeMode="contain" accessible={false} />
           </View>
           <Text style={styles.contactLine}>
             {CONTACT.phoneDisplay} · {CONTACT.email}
