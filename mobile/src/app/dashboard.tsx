@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radius.sm,
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: "#000",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",

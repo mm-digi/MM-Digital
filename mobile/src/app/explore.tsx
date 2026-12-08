@@ -35,6 +35,15 @@ function SectionHeading({ eyebrow, title, onSeeAll }: { eyebrow: string; title: 
   );
 }
 
+// "£3.3M+ revenue generated" -> "£3.3M+" over "Revenue generated", so the
+// three homepage figures sit side by side as matching tiles.
+function splitProof(text: string) {
+  const match = text.match(/[£$€]?\d[\d.,]*\s?[KkMm]?\+?/);
+  if (!match) return { figure: text, label: "" };
+  const rest = text.replace(match[0], " ").replace(/\s+/g, " ").trim();
+  return { figure: match[0].trim(), label: rest.charAt(0).toUpperCase() + rest.slice(1) };
+}
+
 const ACTIONS: { icon: string; label: string; onPress: () => void }[] = [
   { icon: "📅", label: "Book a free call", onPress: () => openPage(CONTACT.bookCall) },
   { icon: "💬", label: "Ask a question", onPress: () => router.push("/ask") },
@@ -70,11 +79,17 @@ export default function ExploreScreen() {
         </Text>
         {content?.proof.length ? (
           <View style={styles.proofRow}>
-            {content.proof.map((item) => (
-              <View key={item} style={styles.proof}>
-                <Text style={styles.proofText}>{item}</Text>
-              </View>
-            ))}
+            {content.proof.map((item) => {
+              const { figure, label } = splitProof(item);
+              return (
+                <View key={item} style={styles.proof} accessible accessibilityLabel={item}>
+                  <Text style={styles.proofFigure} numberOfLines={1} adjustsFontSizeToFit>
+                    {figure}
+                  </Text>
+                  <Text style={styles.proofLabel}>{label}</Text>
+                </View>
+              );
+            })}
           </View>
         ) : null}
       </View>
@@ -140,7 +155,7 @@ export default function ExploreScreen() {
                 <Pressable
                   key={item.title}
                   style={({ pressed }) => [styles.workCard, pressed && styles.pressed]}
-                  onPress={() => item.caseStudy && openPage(item.caseStudy)}
+                  onPress={() => item.caseStudy && openPage(item.caseStudy, "Explore")}
                   accessibilityRole="button"
                   accessibilityLabel={`${item.title}. Read the case study`}
                 >
@@ -163,7 +178,7 @@ export default function ExploreScreen() {
               <Pressable
                 key={post.url}
                 style={({ pressed }) => [styles.blogRow, pressed && styles.pressed]}
-                onPress={() => openPage(post.url)}
+                onPress={() => openPage(post.url, "Explore")}
                 accessibilityRole="button"
               >
                 {post.image ? <Image source={{ uri: post.image }} style={styles.blogImage} /> : null}
@@ -219,16 +234,19 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.pink, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
   hero: { color: colors.text, fontFamily: fonts.serif, fontSize: 30, lineHeight: 36 },
   intro: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: spacing.sm },
-  proofRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.md },
+  proofRow: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.md },
   proof: {
+    flex: 1,
+    alignItems: "center",
     borderWidth: 1,
     borderColor: "rgba(255,128,139,0.5)",
     backgroundColor: "rgba(255,128,139,0.08)",
-    borderRadius: radius.pill,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: 6,
   },
-  proofText: { color: colors.text, fontSize: 13 },
+  proofFigure: { color: colors.pink, fontFamily: fonts.serif, fontSize: 20 },
+  proofLabel: { color: colors.text, fontSize: 12, textAlign: "center", marginTop: 2 },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
   action: {
     flex: 1,

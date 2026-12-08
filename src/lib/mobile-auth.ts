@@ -18,8 +18,19 @@ export function allowedSlug(session: Session, requested: string | null) {
   return requested && getDashboard(requested) ? requested : null;
 }
 
+// Dashboards whose page has no logo in its hero; the app uses these instead.
+const LOGO_FALLBACKS: Record<string, string> = {
+  "intentional-dating-dashboard": "/logos/grid/forth.webp",
+  "my-prop-pilot-dashboard": "/logos/grid/my-prop-pilot.webp",
+  "tors-vodka-dashboard": "/logos/grid/tors-distillery.webp",
+};
+
 // The client logo from the dashboard page's hero, if it has one.
 export function dashboardLogo(slug: string) {
+  return heroLogo(slug) || LOGO_FALLBACKS[slug] || null;
+}
+
+function heroLogo(slug: string) {
   const html = readWpPage(slug);
   if (!html) return null;
   const { hero } = splitDashboardHtml(html);
