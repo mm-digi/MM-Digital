@@ -150,6 +150,24 @@ export default function ExploreScreen() {
                   </Text>
                 </Pressable>
               ))}
+              {/* Fills the last gap in the grid (full width if the services
+                  ever come to an even number) and catches anyone who hasn't
+                  spotted what they need. */}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.serviceCard,
+                  styles.askCard,
+                  content.services.length % 2 === 0 && styles.askCardWide,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => router.push("/ask")}
+                accessibilityRole="button"
+                accessibilityLabel="Not sure what you need? Ask us a question"
+              >
+                <Text style={styles.askIcon}>💬</Text>
+                <Text style={styles.askTitle}>Not sure what{"\n"}you need?</Text>
+                <Text style={styles.askCta}>Ask us ›</Text>
+              </Pressable>
             </View>
           </View>
 
@@ -257,6 +275,11 @@ const styles = StyleSheet.create({
   },
   serviceIcon: { width: 40, height: 40, marginBottom: spacing.sm },
   serviceTitle: { color: colors.text, fontSize: 15, fontWeight: "700", lineHeight: 20 },
+  askCard: { backgroundColor: colors.pink, borderColor: colors.pink },
+  askCardWide: { width: "100%" },
+  askIcon: { fontSize: 28, height: 40, marginBottom: spacing.sm },
+  askTitle: { color: "#000", fontSize: 15, fontWeight: "700", lineHeight: 20 },
+  askCta: { color: "#000", fontSize: 14, fontWeight: "700", marginTop: spacing.xs },
   rating: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: -spacing.xs, marginBottom: spacing.md },
   stars: { color: colors.pink, fontSize: 16, letterSpacing: 2 },
   ratingText: { color: colors.textMuted, fontSize: 13 },

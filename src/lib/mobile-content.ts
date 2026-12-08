@@ -115,6 +115,14 @@ export type About = {
   process: { title: string; text: string }[];
 };
 
+// The order the team appears in the app. Anyone new goes on the end.
+const TEAM_ORDER = ["Maximilian", "Tash", "Mariette", "Natasha"];
+
+function teamRank(name: string) {
+  const index = TEAM_ORDER.indexOf(name.split(" ")[0]);
+  return index === -1 ? TEAM_ORDER.length : index;
+}
+
 export function getAbout(): About | null {
   const html = readWpPage("about-us");
   if (!html) return null;
@@ -123,8 +131,12 @@ export function getAbout(): About | null {
   const team = html.match(/<section class="mma-section mma-team"[\s\S]*?<\/section>/)?.[0] ?? "";
   const overview = html.match(/<div class="mma-panel mma-overview">[\s\S]*?<\/blockquote>/)?.[0] ?? "";
   const values = html.match(/<section class="mma-section" aria-labelledby="mma-values-title">[\s\S]*?<\/section>/)?.[0] ?? "";
+  // Keep the heading's two lines as the website sets them:
+  // "We Create Massive" / "Digital Strategies".
+  const h1 = hero.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
+  const titleLines = [...h1.matchAll(/<span class="mm-line[^"]*">([\s\S]*?)<\/span>/g)].map((m) => text(m[1]));
   return {
-    title: first(hero, /<h1[^>]*>([\s\S]*?)<\/h1>/),
+    title: titleLines.length ? titleLines.join("\n") : text(h1),
     intro: first(hero, /<p class="mma-lead">([\s\S]*?)<\/p>/),
     story: [...heroCopy.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => text(m[1])),
     teamPhoto: absolute(team.match(/<figure class="mma-team-photo">\s*<img src="([^"]+)"/)?.[1]),
@@ -133,7 +145,7 @@ export function getAbout(): About | null {
       role: first(person, /<span class="mma-person-role">([\s\S]*?)<\/span>/),
       bio: first(person, /<p>([\s\S]*?)<\/p>/),
       photo: absolute(person.match(/<img class="mma-person-face" src="([^"]+)"/)?.[1]),
-    })).filter((person) => person.name),
+    })).filter((person) => person.name).sort((a, b) => teamRank(a.name) - teamRank(b.name)),
     overview: first(overview, /<p class="mma-body">([\s\S]*?)<\/p>/),
     mission: first(overview, /<blockquote class="mma-mission">[\s\S]*?<p>([\s\S]*?)<\/p>/),
     values: blocks(values, /<article class="mma-glass mma-value">/g, "</article>").map((card) => ({
