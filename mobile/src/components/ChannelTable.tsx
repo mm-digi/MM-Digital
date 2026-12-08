@@ -1,58 +1,46 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import type { MetricTotals } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
+import { SOURCE_LABELS, sourceOrder } from "@/lib/sources";
 import { colors, radius, spacing } from "@/lib/theme";
 
-const SOURCE_LABELS: Record<string, string> = {
-  ga4: "Website",
-  facebook: "Facebook",
-  facebook_ads: "Facebook Ads",
-  instagram: "Instagram",
-  linkedin: "LinkedIn",
-  linkedin_ads: "LinkedIn Ads",
-};
-
-const COLUMNS: { key: keyof MetricTotals; label: string; prefix: string; width: number }[] = [
-  { key: "sessions", label: "Sessions", prefix: "", width: 80 },
-  { key: "spend", label: "Spend", prefix: "£", width: 70 },
-  { key: "clicks", label: "Clicks", prefix: "", width: 70 },
-  { key: "impressions", label: "Impressions", prefix: "", width: 90 },
-  { key: "reach", label: "Reach", prefix: "", width: 70 },
-  { key: "engagement", label: "Engagement", prefix: "", width: 90 },
+const COLUMNS: { key: keyof MetricTotals; label: string; prefix: string }[] = [
+  { key: "sessions", label: "Sessions", prefix: "" },
+  { key: "spend", label: "Spend", prefix: "£" },
+  { key: "clicks", label: "Clicks", prefix: "" },
+  { key: "impressions", label: "Impressions", prefix: "" },
+  { key: "reach", label: "Reach", prefix: "" },
+  { key: "engagement", label: "Engagement", prefix: "" },
 ];
 
+// One card per channel listing only the figures it actually has, so channels
+// that don't report a measure don't leave gaps or 0s behind (as on the website).
 export default function ChannelTable({ title, data }: { title: string; data: Record<string, MetricTotals> }) {
-  const rows = Object.entries(data);
-  if (!rows.length) return null;
+  const channels = Object.entries(data)
+    .sort(([a], [b]) => sourceOrder(a) - sourceOrder(b))
+    .map(([source, totals]) => [source, COLUMNS.filter(({ key }) => totals[key] > 0), totals] as const)
+    .filter(([, columns]) => columns.length);
+  if (!channels.length) return null;
 
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{title}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View>
-          <View style={styles.row}>
-            <Text style={[styles.headCell, styles.channelCell]}>Channel</Text>
-            {COLUMNS.map((col) => (
-              <Text key={col.key} style={[styles.headCell, { width: col.width }]}>
-                {col.label}
-              </Text>
+      <View style={styles.grid}>
+        {channels.map(([source, columns, totals]) => (
+          <View key={source} style={styles.channel}>
+            <Text style={styles.channelName}>{SOURCE_LABELS[source] || source}</Text>
+            {columns.map(({ key, label, prefix }) => (
+              <View key={key} style={styles.row}>
+                <Text style={styles.label}>{label}</Text>
+                <Text style={styles.value}>
+                  {prefix}
+                  {formatNumber(totals[key])}
+                </Text>
+              </View>
             ))}
           </View>
-          {rows.map(([source, totals]) => (
-            <View key={source} style={[styles.row, styles.dataRow]}>
-              <Text style={[styles.cell, styles.channelCell, styles.channelName]}>
-                {SOURCE_LABELS[source] || source}
-              </Text>
-              {COLUMNS.map((col) => (
-                <Text key={col.key} style={[styles.cell, { width: col.width }]}>
-                  {col.prefix}
-                  {formatNumber(totals[col.key])}
-                </Text>
-              ))}
-            </View>
-          ))}
-        </View>
-      </ScrollView>
+        ))}
+      </View>
     </View>
   );
 }
@@ -66,34 +54,16 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.md,
   },
-  title: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: spacing.sm,
+  title: { color: colors.text, fontSize: 16, fontWeight: "700", marginBottom: spacing.sm },
+  grid: { gap: spacing.sm },
+  channel: {
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: radius.sm,
+    padding: spacing.sm,
   },
-  row: {
-    flexDirection: "row",
-  },
-  dataRow: {
-    borderTopWidth: 1,
-    borderTopColor: colors.cardBorder,
-    paddingVertical: spacing.xs,
-  },
-  channelCell: {
-    width: 110,
-  },
-  channelName: {
-    fontWeight: "600",
-  },
-  headCell: {
-    color: colors.textMuted,
-    fontSize: 12,
-    paddingBottom: spacing.xs,
-  },
-  cell: {
-    color: colors.text,
-    fontSize: 13,
-    paddingVertical: 2,
-  },
+  channelName: { color: colors.text, fontWeight: "700", marginBottom: 4 },
+  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2 },
+  label: { color: colors.textMuted, fontSize: 13 },
+  value: { color: colors.pink, fontSize: 13, fontWeight: "700" },
 });

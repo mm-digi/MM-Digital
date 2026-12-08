@@ -32,27 +32,40 @@ starts.)
 
 ## What's built
 
-- Login screen, calling `POST /api/mobile/login/`
-- Dashboard screen (`POST` this week / this month stat tiles, campaign list),
-  calling `GET /api/mobile/dashboard/`
-- Token stored via `expo-secure-store` (the OS keychain), auto-redirect to
-  login when signed out or the token is invalid/expired
-- Pull-to-refresh on the dashboard
+The app mirrors the website dashboards (`src/components/MetricsSnapshot.tsx`
+in the site), in the same order:
+
+- **Login**: `POST /api/mobile/login/`. The token is kept in the OS keychain
+  (`expo-secure-store`) and lasts 30 days.
+- **Home**: a client goes straight to their own dashboard. MM Digital staff
+  logins get a searchable list of every client (`GET /api/mobile/clients/`)
+  and open any of them (`/client/<slug>`).
+- **Dashboard** (`GET /api/mobile/dashboard/?slug=`; the slug is ignored for
+  client logins, which only ever see their own):
+  - client logo, heading and a "Speak to us" call button
+  - live website visitors for clients with a feed (Pebble Brook), refreshed
+    every 30 seconds (`GET /api/mobile/live-visitors/?slug=`)
+  - the written weekly summary and "Updated …" time
+  - this week / this month stat tiles
+  - month by month history with a measure picker and by-channel breakdown
+  - trend charts for Website, Facebook, Instagram, LinkedIn, Facebook Ads,
+    Online shop (WooCommerce) and Amazon. Each section only appears when the
+    client has figures for it.
+  - ad leads by campaign and the "by channel" breakdowns
+  - the Ask MM chat (the same ready-made questions and answers as the website)
+- Pull to refresh, branded icon and splash screen.
+
+The summary, history and Ask MM answers are worked out on the server
+(`src/lib/metrics/summary.ts`, `history.ts`, `insights.ts`) and shared
+with the website, so the app and the site always say the same thing.
 
 ## What's not built yet
 
-- **Charts** — the website's website/Facebook/Instagram/LinkedIn/ads trend
-  charts aren't in the app yet, just the stat tiles and campaign list. Would
-  add a native charting lib (e.g. `victory-native` or `react-native-svg`
-  based) reading the same `series`/`seriesBySource` data the backend already
-  returns from `getClientSnapshot`.
-- **Channel breakdown tables** ("This week/month by channel") — same story,
-  not ported over yet.
-- **App icon / splash screen** — currently Expo's default placeholder
-  (`assets/icon.png` etc.). Needs a square 1024×1024 logo mark from the
-  brand assets to replace it.
-- **Push notifications** — not set up. Would need `expo-notifications` plus a
-  backend job to actually send them (e.g. "your weekly report is ready").
+- **Push notifications** (e.g. "your weekly report is ready"): would need
+  `expo-notifications` plus a backend job to send them.
+- **Android release**: the app is cross-platform and already has an Android
+  package name and icons, but hasn't been tested on Android or set up in Play
+  Console.
 
 ## Shipping to the App Store / Play Store
 
@@ -61,7 +74,7 @@ cloud build service — no local Xcode or Android Studio needed, including for
 iOS builds on a non-Mac machine.
 
 1. `npx eas-cli login` (the Expo account is `mmdigital`)
-2. `npx eas-cli build:configure`
+2. `eas.json` is already set up (development, preview and production profiles)
 3. `npx eas-cli build --platform all` — builds both the iOS `.ipa` and
    Android `.aab` in the cloud
 4. `npx eas-cli submit --platform all` — uploads to App Store Connect / Play

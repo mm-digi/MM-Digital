@@ -66,6 +66,11 @@ export type DayPoint = {
   likes: number;
   reactions: number;
   pageViews: number;
+  sales: number;
+  orders: number;
+  units: number;
+  storeSessions: number;
+  storePageViews: number;
 };
 
 export type ClientSnapshot = {
@@ -75,26 +80,92 @@ export type ClientSnapshot = {
   month: PeriodBlock;
   bySourceWeek: Record<string, MetricTotals>;
   bySourceMonth: Record<string, MetricTotals>;
+  bySourcePrevMonth?: Record<string, MetricTotals>;
   series: DayPoint[];
   seriesBySource: Record<string, DayPoint[]>;
   campaigns: CampaignPoint[];
 };
 
-export type DashboardResult =
-  | { ok: true; snapshot: ClientSnapshot; name: string }
-  | { ok: false; error: string; unauthorized?: boolean };
+export type MonthTotals = MetricTotals & { followers: number };
 
-export async function fetchDashboard(token: string): Promise<DashboardResult> {
+export type MonthBlock = {
+  month: string;
+  label: string;
+  short: string;
+  from: string;
+  to: string;
+  partial: "start" | "current" | null;
+  totals: MonthTotals;
+  previous: MonthTotals | null;
+  bySource: Record<string, MonthTotals>;
+  bySourcePrevious: Record<string, MonthTotals>;
+};
+
+export type Insight = { id: string; question: string; answer: string[] };
+
+export type DashboardInfo = {
+  slug: string;
+  name: string;
+  heading: string;
+  logo: string | null;
+  liveVisitors: boolean;
+};
+
+export type DashboardData = {
+  dashboard: DashboardInfo | null;
+  snapshot: ClientSnapshot;
+  summary: string;
+  history: MonthBlock[] | null;
+  insights: Insight[];
+};
+
+type Failure = { ok: false; error: string; unauthorized?: boolean };
+
+// Logos come back as site paths (/logos/...), so they're made absolute here.
+export function absoluteUrl(path: string | null) {
+  if (!path) return null;
+  return /^https?:/.test(path) ? path : `${API_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+}
+
+async function getJson<T>(path: string, token: string, fallbackError: string): Promise<({ ok: true } & T) | Failure> {
   try {
-    const res = await fetch(`${API_URL}/api/mobile/dashboard/`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { ok: false, error: data.error || "Could not load your dashboard.", unauthorized: res.status === 401 };
+      return { ok: false, error: data.error || fallbackError, unauthorized: res.status === 401 };
     }
-    return { ok: true, snapshot: data.snapshot, name: data.session?.name || data.snapshot?.clientName };
+    return { ok: true, ...(data as T) };
   } catch {
     return { ok: false, error: "Could not reach the server. Check your connection." };
   }
+}
+
+// Staff get every client; a client gets just their own dashboard.
+export function fetchClients(token: string) {
+  return getJson<{ staff: boolean; clients: DashboardInfo[] }>("/api/mobile/clients/", token, "Could not load your dashboards.");
+}
+
+export function fetchDashboard(token: string, slug?: string) {
+  const query = slug ? `?slug=${encodeURIComponent(slug)}` : "";
+  return getJson<DashboardData>(`/api/mobile/dashboard/${query}`, token, "Could not load this dashboard.");
+}
+
+export type LivePage = { path: string; name: string; people: number };
+export type LiveVisitors = {
+  now: number;
+  last30: number;
+  today: number;
+  yesterday: number;
+  pagesNow: LivePage[];
+  pagesToday: LivePage[];
+  at: string;
+};
+
+export async function fetchLiveVisitors(token: string, slug: string) {
+  const result = await getJson<LiveVisitors>(
+    `/api/mobile/live-visitors/?slug=${encodeURIComponent(slug)}`,
+    token,
+    "Live visitors aren't available right now."
+  );
+  return result;
 }
