@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 export const colors = {
   background: "#000000",
   card: "#0d0d0d",
@@ -25,4 +27,9 @@ export const radius = {
   md: 16,
   lg: 22,
   pill: 999,
+};
+
+// Headings use a serif, like the website (Libre Baskerville there).
+export const fonts = {
+  serif: Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" }),
 };
