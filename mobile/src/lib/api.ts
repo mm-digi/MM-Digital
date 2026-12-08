@@ -176,6 +176,34 @@ export type Service = { title: string; body: string; points: string[]; stat: str
 export type WorkItem = { title: string; photo: string | null; phone: string | null; website: string | null; caseStudy: string | null };
 export type BlogPost = { title: string; excerpt: string; date: string | null; image: string | null; url: string };
 
+export type Review = { quote: string; name: string; role: string | null };
+export type TeamMember = { name: string; role: string; bio: string; photo: string | null };
+export type About = {
+  title: string;
+  intro: string;
+  story: string[];
+  teamPhoto: string | null;
+  team: TeamMember[];
+  overview: string;
+  mission: string;
+  values: { title: string; text: string }[];
+  process: { title: string; text: string }[];
+};
+export type Plan = {
+  name: string;
+  tagline: string;
+  price: string;
+  from: boolean;
+  period: string;
+  meta: string;
+  badge: string | null;
+  includedLabel: string;
+  included: string[];
+  notIncluded: string[];
+  details: string;
+};
+export type Pricing = { title: string; intro: string; plans: Plan[]; faqs: { question: string; answer: string[] }[] };
+
 export type MobileContent = {
   tagline: string;
   intro: string;
@@ -183,6 +211,10 @@ export type MobileContent = {
   services: Service[];
   work: WorkItem[];
   blogs: BlogPost[];
+  // Added after the first app release, so older servers may leave them out.
+  reviews?: { rating: string; reviews: Review[] };
+  about?: About | null;
+  pricing?: Pricing | null;
   contact: { email: string; phone: string; bookCall: string; website: string };
   academy: { comingSoon: boolean; url: string };
 };
