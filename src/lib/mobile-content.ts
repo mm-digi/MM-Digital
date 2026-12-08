@@ -94,6 +94,121 @@ export function getProof(): string[] {
   return [...proof.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => text(m[1]));
 }
 
+function first(html: string, pattern: RegExp) {
+  return text(html.match(pattern)?.[1] ?? "");
+}
+
+function listItems(html: string) {
+  return [...html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1])).filter(Boolean);
+}
+
+export type TeamMember = { name: string; role: string; bio: string; photo: string | null };
+export type About = {
+  title: string;
+  intro: string;
+  story: string[];
+  teamPhoto: string | null;
+  team: TeamMember[];
+  overview: string;
+  mission: string;
+  values: { title: string; text: string }[];
+  process: { title: string; text: string }[];
+};
+
+export function getAbout(): About | null {
+  const html = readWpPage("about-us");
+  if (!html) return null;
+  const hero = html.match(/<section class="mma-hero"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const heroCopy = hero.match(/<div class="mma-glass mma-copy">([\s\S]*?)<\/div>/)?.[1] ?? "";
+  const team = html.match(/<section class="mma-section mma-team"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const overview = html.match(/<div class="mma-panel mma-overview">[\s\S]*?<\/blockquote>/)?.[0] ?? "";
+  const values = html.match(/<section class="mma-section" aria-labelledby="mma-values-title">[\s\S]*?<\/section>/)?.[0] ?? "";
+  return {
+    title: first(hero, /<h1[^>]*>([\s\S]*?)<\/h1>/),
+    intro: first(hero, /<p class="mma-lead">([\s\S]*?)<\/p>/),
+    story: [...heroCopy.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => text(m[1])),
+    teamPhoto: absolute(team.match(/<figure class="mma-team-photo">\s*<img src="([^"]+)"/)?.[1]),
+    team: blocks(team, /<li class="mma-person">/g, "</li>").map((person) => ({
+      name: first(person, /<h3>([\s\S]*?)<\/h3>/),
+      role: first(person, /<span class="mma-person-role">([\s\S]*?)<\/span>/),
+      bio: first(person, /<p>([\s\S]*?)<\/p>/),
+      photo: absolute(person.match(/<img class="mma-person-face" src="([^"]+)"/)?.[1]),
+    })).filter((person) => person.name),
+    overview: first(overview, /<p class="mma-body">([\s\S]*?)<\/p>/),
+    mission: first(overview, /<blockquote class="mma-mission">[\s\S]*?<p>([\s\S]*?)<\/p>/),
+    values: blocks(values, /<article class="mma-glass mma-value">/g, "</article>").map((card) => ({
+      title: first(card, /<h3>([\s\S]*?)<\/h3>/),
+      text: first(card, /<p>([\s\S]*?)<\/p>/),
+    })).filter((value) => value.title),
+    process: blocks(html, /<li class="mma-step">/g, "</li>").map((step) => ({
+      title: first(step, /<h3>([\s\S]*?)<\/h3>/),
+      text: first(step, /<p>([\s\S]*?)<\/p>/),
+    })),
+  };
+}
+
+export type Plan = {
+  name: string;
+  tagline: string;
+  price: string;
+  from: boolean;
+  period: string;
+  meta: string;
+  badge: string | null;
+  includedLabel: string;
+  included: string[];
+  notIncluded: string[];
+  details: string;
+};
+export type Pricing = { title: string; intro: string; plans: Plan[]; faqs: { question: string; answer: string[] }[] };
+
+export function getPricing(): Pricing | null {
+  const html = readWpPage("pricing");
+  if (!html) return null;
+  const hero = html.match(/<section class="mmp-hero"[\s\S]*?<\/section>/)?.[0] ?? "";
+  return {
+    title: first(hero, /<h1[^>]*>([\s\S]*?)<\/h1>/),
+    intro: first(hero, /<p class="mmp-lead">([\s\S]*?)<\/p>/),
+    plans: blocks(html, /<article class="mmp-card[^"]*"/g, "</article>").map((card) => {
+      const priceHtml = card.match(/<div class="mmp-price">([\s\S]*?)<\/div>/)?.[1] ?? "";
+      const lists = [...card.matchAll(/<ul class="mmp-list">([\s\S]*?)<\/ul>/g)].map((m) => m[1]);
+      return {
+        name: first(card, /<h3>([\s\S]*?)<\/h3>/),
+        tagline: first(card, /<p class="mmp-sub">([\s\S]*?)<\/p>/),
+        price: text(priceHtml.replace(/<span class="mmp-from">[\s\S]*?<\/span>/, "").replace(/<span>[\s\S]*?<\/span>/, "")),
+        from: priceHtml.includes("mmp-from"),
+        period: first(priceHtml, /<span>([\s\S]*?)<\/span>/).replace(/^\/\s*/, ""),
+        meta: first(card, /<div class="mmp-meta">([\s\S]*?)<\/div>/),
+        badge: first(card, /<span class="mmp-badge">([\s\S]*?)<\/span>/) || null,
+        includedLabel: first(card, /<div class="mmp-label">([\s\S]*?)<\/div>/) || "What’s included",
+        included: listItems(lists[0] ?? ""),
+        notIncluded: listItems(lists[1] ?? ""),
+        details: first(card, /<p class="mmp-note">([\s\S]*?)<\/p>/),
+      };
+    }).filter((plan) => plan.name),
+    faqs: blocks(html, /<details class="mmp-faq-item">/g, "</details>").map((item) => ({
+      question: first(item, /<summary>([\s\S]*?)<\/summary>/),
+      answer: [...item.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => text(m[1])),
+    })),
+  };
+}
+
+// Client reviews and the Google rating from the homepage testimonials.
+export type Review = { quote: string; name: string; role: string | null };
+
+export function getReviews(): { rating: string; reviews: Review[] } {
+  const html = readWpPage("home");
+  if (!html) return { rating: "", reviews: [] };
+  return {
+    rating: first(html, /<div class="mm-quotes-rating">[\s\S]*?<\/span>\s*<span>([\s\S]*?)<\/span>/),
+    reviews: blocks(html, /<figure class="mm-quote[^"]*"/g, "</figure>").map((figure) => ({
+      quote: text((figure.match(/<blockquote>([\s\S]*?)<\/blockquote>/)?.[1] ?? "").replace(/<button[\s\S]*?<\/button>/g, "")),
+      name: first(figure, /<span class="mm-quote-who"><b>([\s\S]*?)<\/b>/),
+      role: first(figure, /<small>([\s\S]*?)<\/small>/) || null,
+    })).filter((review) => review.quote && review.name),
+  };
+}
+
 export function getMobileContent() {
   return {
     tagline: "Your Digital Growth Partner",
@@ -102,6 +217,9 @@ export function getMobileContent() {
     services: getServices(),
     work: getWork(),
     blogs: getBlogPosts(),
+    reviews: getReviews(),
+    about: getAbout(),
+    pricing: getPricing(),
     contact: {
       email: "info@mm-digi.co.uk",
       phone: "07880601123",
