@@ -18,7 +18,7 @@ export default function AboutScreen() {
       refreshControl={<RefreshControl refreshing={loading && !!content} onRefresh={reload} tintColor={colors.pink} />}
     >
       <Text style={styles.eyebrow}>About us</Text>
-      <Text style={styles.title}>{about?.title || "We Create Massive Digital Strategies"}</Text>
+      <Text style={styles.title}>{about?.title || "We Create Massive\nDigital Strategies"}</Text>
       <Text style={styles.intro}>
         {about?.intro || "Digital marketing agency based in Exeter, working across the UK & Europe."}
       </Text>
