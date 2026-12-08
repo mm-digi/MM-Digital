@@ -9,14 +9,14 @@ export default function StatTile({
 }: {
   label: string;
   value: string;
-  change: string;
+  change?: string;
   wide?: boolean;
 }) {
   return (
     <View style={[styles.tile, wide && styles.tileWide]}>
       <Text style={styles.label}>{label}</Text>
       <Text style={styles.value}>{value}</Text>
-      <Text style={styles.change}>{change}</Text>
+      {change ? <Text style={styles.change}>{change}</Text> : null}
     </View>
   );
 }

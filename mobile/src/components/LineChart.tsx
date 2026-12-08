@@ -3,25 +3,8 @@ import { StyleSheet, Text, View } from "react-native";
 import Svg, { Line, Polyline, Text as SvgText } from "react-native-svg";
 import type { DayPoint, MetricTotals } from "@/lib/api";
 import { formatChartNumber, formatShortDate } from "@/lib/format";
+import { SOURCE_COLORS, SOURCE_LABELS } from "@/lib/sources";
 import { colors, radius, spacing } from "@/lib/theme";
-
-const SOURCE_LABELS: Record<string, string> = {
-  ga4: "Website",
-  facebook: "Facebook",
-  facebook_ads: "Facebook Ads",
-  instagram: "Instagram",
-  linkedin: "LinkedIn",
-  linkedin_ads: "LinkedIn Ads",
-};
-
-const SOURCE_COLORS: Record<string, string> = {
-  ga4: "#7dd3fc",
-  facebook: "#4c8dff",
-  facebook_ads: "#ff808b",
-  instagram: "#e1306c",
-  linkedin: "#70b5f9",
-  linkedin_ads: "#f5c16c",
-};
 
 type MetricKey = Exclude<keyof DayPoint, "date">;
 
