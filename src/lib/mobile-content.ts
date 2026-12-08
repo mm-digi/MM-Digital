@@ -115,6 +115,14 @@ export type About = {
   process: { title: string; text: string }[];
 };
 
+// The order the team appears in the app. Anyone new goes on the end.
+const TEAM_ORDER = ["Maximilian", "Tash", "Mariette", "Natasha"];
+
+function teamRank(name: string) {
+  const index = TEAM_ORDER.indexOf(name.split(" ")[0]);
+  return index === -1 ? TEAM_ORDER.length : index;
+}
+
 export function getAbout(): About | null {
   const html = readWpPage("about-us");
   if (!html) return null;
@@ -133,7 +141,7 @@ export function getAbout(): About | null {
       role: first(person, /<span class="mma-person-role">([\s\S]*?)<\/span>/),
       bio: first(person, /<p>([\s\S]*?)<\/p>/),
       photo: absolute(person.match(/<img class="mma-person-face" src="([^"]+)"/)?.[1]),
-    })).filter((person) => person.name),
+    })).filter((person) => person.name).sort((a, b) => teamRank(a.name) - teamRank(b.name)),
     overview: first(overview, /<p class="mma-body">([\s\S]*?)<\/p>/),
     mission: first(overview, /<blockquote class="mma-mission">[\s\S]*?<p>([\s\S]*?)<\/p>/),
     values: blocks(values, /<article class="mma-glass mma-value">/g, "</article>").map((card) => ({
