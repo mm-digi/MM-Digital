@@ -37,6 +37,12 @@ function SectionHeading({ eyebrow, title, onSeeAll }: { eyebrow: string; title: 
 
 // "£3.3M+ revenue generated" -> "£3.3M+" over "Revenue generated", so the
 // three homepage figures sit side by side as matching tiles.
+// Short titles always split after the first word ("Social / Media", "UX / & UI")
+// so the cards line up; longer ones wrap on their own.
+function twoLines(title: string) {
+  return title.split(" ").length <= 3 ? title.replace(" ", "\n") : title;
+}
+
 function splitProof(text: string) {
   const match = text.match(/[£$€]?\d[\d.,]*\s?[KkMm]?\+?/);
   if (!match) return { figure: text, label: "" };
@@ -73,7 +79,9 @@ export default function ExploreScreen() {
 
       <View style={styles.pad}>
         <Text style={styles.eyebrow}>MM Digital</Text>
-        <Text style={styles.hero}>Your Digital Growth Partner</Text>
+        <Text style={styles.hero} numberOfLines={1} adjustsFontSizeToFit>
+          Your Digital Growth Partner
+        </Text>
         <Text style={styles.intro}>
           {content?.intro || "We help ambitious brands scale through strategy, design and performance marketing."}
         </Text>
@@ -86,7 +94,7 @@ export default function ExploreScreen() {
                   <Text style={styles.proofFigure} numberOfLines={1} adjustsFontSizeToFit>
                     {figure}
                   </Text>
-                  <Text style={styles.proofLabel}>{label}</Text>
+                  <Text style={styles.proofLabel}>{label.replace(" ", "\n")}</Text>
                 </View>
               );
             })}
@@ -134,7 +142,7 @@ export default function ExploreScreen() {
                 >
                   {service.icon ? <Image source={{ uri: service.icon }} style={styles.serviceIcon} /> : null}
                   <Text style={styles.serviceTitle} numberOfLines={2}>
-                    {service.title}
+                    {twoLines(service.title)}
                   </Text>
                   {service.stat ? (
                     <Text style={styles.serviceStat} numberOfLines={3}>
