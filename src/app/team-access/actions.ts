@@ -1,0 +1,236 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isStaffSlug, requireStaff } from "@/lib/admin/staff";
+import { lookBackAgain, normaliseMatch, syncMailboxes } from "@/lib/admin/sync";
+import { londonToday } from "@/lib/admin/data";
+import { importNotionClients } from "@/lib/admin/notion-import";
+
+const BUCKET = "brand-kits";
+const STATUSES = new Set(["active", "paused", "lead", "former"]);
+const text = (form: FormData, key: string, max = 300) => String(form.get(key) ?? "").trim().slice(0, max);
+const orNull = (value: string) => value || null;
+
+function refresh(clientId?: string) {
+  revalidatePath("/team-access/");
+  if (clientId) revalidatePath(`/team-access/clients/${clientId}/`);
+}
+
+export async function addClient(form: FormData) {
+  await requireStaff();
+  const name = text(form, "name", 120);
+  if (!name) return;
+  const owner = text(form, "owner_slug");
+  const { data, error } = await createAdminClient()
+    .from("admin_clients")
+    .insert({
+      name,
+      website: orNull(text(form, "website")),
+      contact_name: orNull(text(form, "contact_name", 120)),
+      contact_email: orNull(text(form, "contact_email", 200).toLowerCase()),
+      email_match: normaliseMatch(`${text(form, "email_match", 1000)} ${text(form, "contact_email", 200)}`),
+      owner_slug: isStaffSlug(owner) ? owner : null,
+      status: STATUSES.has(text(form, "status")) ? text(form, "status") : "active",
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error(error?.message || "The client couldn’t be added.");
+  await lookBackAgain();
+  after(() => syncMailboxes(0));
+  refresh();
+  redirect(`/team-access/clients/${data.id}/`);
+}
+
+export async function updateClient(form: FormData) {
+  await requireStaff();
+  const id = text(form, "id");
+  if (!id) return;
+  const db = createAdminClient();
+  const { data: before } = await db.from("admin_clients").select("email_match").eq("id", id).single();
+  const owner = text(form, "owner_slug");
+  const days = Math.min(60, Math.max(1, Number(text(form, "followup_days")) || 7));
+  const match = normaliseMatch(text(form, "email_match", 1000));
+  const { error } = await db
+    .from("admin_clients")
+    .update({
+      name: text(form, "name", 120) || undefined,
+      status: STATUSES.has(text(form, "status")) ? text(form, "status") : "active",
+      owner_slug: isStaffSlug(owner) ? owner : null,
+      contact_name: orNull(text(form, "contact_name", 120)),
+      contact_email: orNull(text(form, "contact_email", 200).toLowerCase()),
+      contact_phone: orNull(text(form, "contact_phone", 40)),
+      website: orNull(text(form, "website")),
+      notion_name: orNull(text(form, "notion_name", 120)),
+      notes: text(form, "notes", 5000),
+      email_match: match,
+      followup_days: days,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  const changed = JSON.stringify([...((before?.email_match as string[]) ?? [])].sort()) !== JSON.stringify([...match].sort());
+  if (changed) {
+    // Re-match this client's emails from scratch with the new addresses.
+    await db.from("admin_emails").delete().eq("client_id", id);
+    await lookBackAgain();
+    after(() => syncMailboxes(0));
+  }
+  refresh(id);
+}
+
+export async function markCheckedIn(form: FormData) {
+  const session = await requireStaff();
+  const id = text(form, "id");
+  await createAdminClient()
+    .from("admin_clients")
+    .update({ checked_in_at: new Date().toISOString(), checked_in_by: session.staff ?? session.username, snoozed_until: null })
+    .eq("id", id);
+  refresh(id);
+}
+
+export async function snoozeClient(form: FormData) {
+  await requireStaff();
+  const id = text(form, "id");
+  const days = Math.min(90, Math.max(1, Number(text(form, "days")) || 7));
+  const until = new Date(Date.parse(`${londonToday()}T12:00:00Z`) + days * 86400_000).toISOString().slice(0, 10);
+  await createAdminClient().from("admin_clients").update({ snoozed_until: until }).eq("id", id);
+  refresh(id);
+}
+
+export async function addUrgent(form: FormData) {
+  const session = await requireStaff();
+  const title = text(form, "title", 200);
+  if (!title) return;
+  const clientId = orNull(text(form, "client_id"));
+  const assignee = text(form, "assignee_slug");
+  const due = text(form, "due_date");
+  await createAdminClient()
+    .from("admin_urgent")
+    .insert({
+      title,
+      detail: text(form, "detail", 2000),
+      client_id: clientId,
+      assignee_slug: isStaffSlug(assignee) ? assignee : null,
+      due_date: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
+      created_by: session.staff ?? session.username,
+    });
+  refresh(clientId ?? undefined);
+}
+
+export async function resolveUrgent(form: FormData) {
+  const session = await requireStaff();
+  const id = text(form, "id");
+  const { data } = await createAdminClient()
+    .from("admin_urgent")
+    .update({ resolved_at: new Date().toISOString(), resolved_by: session.staff ?? session.username })
+    .eq("id", id)
+    .select("client_id")
+    .single();
+  refresh(data?.client_id ?? undefined);
+}
+
+export async function syncNow() {
+  await requireStaff();
+  await syncMailboxes(0);
+  refresh();
+}
+
+export async function disconnectGmail() {
+  const session = await requireStaff();
+  if (!session.staff) return;
+  await createAdminClient().from("admin_mailboxes").delete().eq("staff_slug", session.staff);
+  refresh();
+}
+
+// Brand kit ------------------------------------------------------------------
+
+export async function addBrandItem(form: FormData) {
+  const session = await requireStaff();
+  const clientId = text(form, "client_id");
+  const kind = text(form, "kind");
+  if (!clientId || !["colour", "font", "link", "note"].includes(kind)) return;
+  let value = text(form, "value", 2000);
+  if (kind === "colour") {
+    const hex = value.replace(/^#?/, "#").toUpperCase();
+    if (!/^#([0-9A-F]{3}|[0-9A-F]{6})$/.test(hex)) return;
+    value = hex;
+  }
+  if (kind === "link" && value && !/^https?:\/\//i.test(value)) value = `https://${value}`;
+  if (!value) return;
+  await createAdminClient()
+    .from("admin_brand_items")
+    .insert({ client_id: clientId, kind, label: text(form, "label", 120), value, created_by: session.staff ?? session.username });
+  refresh(clientId);
+}
+
+export async function deleteBrandItem(form: FormData) {
+  await requireStaff();
+  const id = text(form, "id");
+  const db = createAdminClient();
+  const { data } = await db.from("admin_brand_items").delete().eq("id", id).select("client_id, file_path").single();
+  if (data?.file_path) await db.storage.from(BUCKET).remove([data.file_path]);
+  refresh(data?.client_id ?? undefined);
+}
+
+async function ensureBucket() {
+  const db = createAdminClient();
+  const { data } = await db.storage.getBucket(BUCKET);
+  if (!data) await db.storage.createBucket(BUCKET, { public: false, fileSizeLimit: "50MB" });
+  return db;
+}
+
+/** A one-off upload address, so big files go straight to storage (not through Vercel). */
+export async function brandUploadUrl(clientId: string, fileName: string) {
+  await requireStaff();
+  const safe = fileName.toLowerCase().replace(/[^a-z0-9.\-_]+/g, "-").slice(-80) || "file";
+  const path = `${clientId}/${Date.now()}-${safe}`;
+  const db = await ensureBucket();
+  const { data, error } = await db.storage.from(BUCKET).createSignedUploadUrl(path);
+  if (error || !data) return { error: error?.message || "Upload couldn’t start." };
+  return { signedUrl: data.signedUrl, path };
+}
+
+export async function recordBrandFile(clientId: string, path: string, label: string, type: string, size: number) {
+  const session = await requireStaff();
+  if (!path.startsWith(`${clientId}/`)) return { error: "That upload doesn’t belong to this client." };
+  const { error } = await createAdminClient()
+    .from("admin_brand_items")
+    .insert({
+      client_id: clientId,
+      kind: "file",
+      label: label.slice(0, 120),
+      value: label.slice(0, 120),
+      file_path: path,
+      file_type: type.slice(0, 100),
+      file_size: Math.max(0, Math.round(size)),
+      created_by: session.staff ?? session.username,
+    });
+  if (error) return { error: error.message };
+  refresh(clientId);
+  return { ok: true };
+}
+
+// Notion ---------------------------------------------------------------------
+
+/** Fills Team HQ from the client profiles in Notion (only the empty bits). */
+export async function importFromNotion() {
+  const session = await requireStaff();
+  let query: string;
+  try {
+    const report = await importNotionClients(session.staff ?? "notion");
+    await lookBackAgain();
+    after(() => syncMailboxes(0));
+    query = new URLSearchParams({
+      imported: String(report.matched.length + report.created.length),
+      created: report.created.join(", "),
+      brand: String(report.brandAdded),
+    }).toString();
+  } catch (error) {
+    query = new URLSearchParams({ importError: error instanceof Error ? error.message : "Notion import failed." }).toString();
+  }
+  refresh();
+  redirect(`/team-access/?${query}#clients`);
+}
