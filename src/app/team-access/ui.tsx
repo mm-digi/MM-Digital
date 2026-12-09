@@ -34,9 +34,12 @@ const FILTERS = [
   { id: "paused", label: "Paused & former" },
 ] as const;
 
+const CLIENTS_SHOWN = 12;
+
 export function ClientGrid({ clients }: { clients: ClientCard[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const [all, setAll] = useState(false);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return clients.filter((c) => {
@@ -50,6 +53,9 @@ export function ClientGrid({ clients }: { clients: ClientCard[] }) {
       return true;
     });
   }, [clients, query, filter]);
+  // A dozen at a time, unless someone is searching or filtering.
+  const browsing = !query.trim() && filter === "all" && !all;
+  const visible = browsing ? shown.slice(0, CLIENTS_SHOWN) : shown;
 
   return (
     <>
@@ -63,7 +69,7 @@ export function ClientGrid({ clients }: { clients: ClientCard[] }) {
       </div>
       {shown.length ? (
         <div className="ax-clients">
-          {shown.map((c) => (
+          {visible.map((c) => (
             <a key={c.id} href={`/team-access/clients/${c.id}/`} className="ax-client">
               <span className="ax-client-name">
                 <span>{c.name}</span>
@@ -94,6 +100,13 @@ export function ClientGrid({ clients }: { clients: ClientCard[] }) {
       ) : (
         <div className="ax-empty">
           <span>🔍</span>Nobody matches that. Either a typo or a brand-new client.
+        </div>
+      )}
+      {visible.length < shown.length && (
+        <div className="ax-show-all">
+          <button type="button" className="ax-btn ax-btn-sm" onClick={() => setAll(true)}>
+            Show all {shown.length} clients ▾
+          </button>
         </div>
       )}
     </>

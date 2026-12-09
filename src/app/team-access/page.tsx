@@ -349,310 +349,354 @@ export default async function TeamHQ({ searchParams }: Props) {
         </a>
       </div>
 
-      <div className="ax-grid-2">
-        <section id="nudges" className="ax-card ax-section" style={{ marginTop: 0 }}>
-          <div className="ax-head">
-            <h2>Who needs a nudge</h2>
-            <p>No reply in a week, or gone quiet</p>
-          </div>
-          <div className="ax-list">
-            {nudges.length === 0 && (
-              <div className="ax-empty">
-                <span>😇</span>
-                {emptyLine("checkins", data.today)}
-              </div>
-            )}
-            {nudges.slice(0, NUDGES_SHOWN).map((c) => (
-              <NudgeItem key={c.id} c={c} />
-            ))}
-            {nudges.length > NUDGES_SHOWN && (
-              <details className="ax-more">
-                <summary className="ax-btn ax-btn-sm">
-                  Show {nudges.length - NUDGES_SHOWN} more ▾
-                </summary>
-                <div className="ax-list" style={{ marginTop: 10 }}>
-                  {nudges.slice(NUDGES_SHOWN).map((c) => (
-                    <NudgeItem key={c.id} c={c} />
-                  ))}
-                </div>
-              </details>
-            )}
-            {soon.length > 0 && (
-              <>
-                <p className="ax-why" style={{ marginTop: 10 }}>Coming up</p>
-                {soon.map((c) => {
-                  const w = nudgeWords(c, c.followUp!);
-                  return (
-                    <div key={c.id} className="ax-item is-soon">
-                      <Face slug={w.actor} />
-                      <div>
-                        <p className="ax-say" style={{ fontSize: 17 }}>
-                          <a href={`/team-access/clients/${c.id}/`}>{w.say}</a>
-                        </p>
-                        <p className="ax-why">{w.why}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </>
-            )}
-          </div>
-        </section>
-
-        <section id="fires" className="ax-card ax-section" style={{ marginTop: 0 }}>
-          <div className="ax-head">
-            <h2>Urgent</h2>
-            <p>Fires, red lights and urgent Notion tasks</p>
-          </div>
-          <div className="ax-list">
-            {fires.length === 0 && (
-              <div className="ax-empty">
-                <span>🧯</span>
-                {emptyLine("urgent", data.today)}
-              </div>
-            )}
-            {fires.map((f) => (
-              <div key={f.key} className={`ax-item ${f.red ? "is-red" : ""}`}>
-                <Face slug={f.face.slug} emoji={f.face.emoji} />
-                <div>
-                  <p className="ax-say" style={{ fontSize: 17 }}>{f.say}</p>
-                  <p className="ax-why">{f.why}</p>
-                  {f.urgent?.detail && <p className="ax-joke" style={{ fontStyle: "normal" }}>{f.urgent.detail}</p>}
-                  <div className="ax-row">
-                    {f.urgent && (
-                      <form action={resolveUrgent}>
-                        <input type="hidden" name="id" value={f.urgent.id} />
-                        <Submit className="ax-btn ax-btn-sm ax-btn-pink" busy="Putting it out…">✓ Sorted</Submit>
-                      </form>
-                    )}
-                    {f.client && <a className="ax-btn ax-btn-sm" href={`/team-access/clients/${f.client.id}/`}>Open {f.client.name}</a>}
-                    {f.task?.notionUrl && <a className="ax-btn ax-btn-sm" href={f.task.notionUrl} target="_blank" rel="noreferrer">Open in Notion ↗</a>}
-                  </div>
-                </div>
-              </div>
-            ))}
-            <details style={{ marginTop: 6 }}>
-              <summary className="ax-btn ax-btn-sm">＋ Flag something urgent</summary>
-              <form action={addUrgent} className="ax-form" style={{ marginTop: 14 }}>
-                <input className="ax-input" name="title" required maxLength={200} placeholder="What’s on fire? e.g. Auric’s website is down" />
-                <div className="ax-form-2">
-                  <select className="ax-select" name="client_id" defaultValue="">
-                    <option value="">Which client? (optional)</option>
-                    {data.clients.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                  <select className="ax-select" name="assignee_slug" defaultValue={me ?? ""}>
-                    <option value="">Who’s on it?</option>
-                    {STAFF.map((s) => (
-                      <option key={s.slug} value={s.slug}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <label className="ax-label">
-                  Needs doing by <small>(optional)</small>
-                  <input className="ax-input" type="date" name="due_date" />
-                </label>
-                <textarea className="ax-textarea" name="detail" maxLength={2000} placeholder="Anything else the team should know" style={{ minHeight: 70 }} />
-                <div><Submit className="ax-btn ax-btn-pink" busy="Raising the alarm…">🔥 Flag it</Submit></div>
-              </form>
-            </details>
-          </div>
-        </section>
-      </div>
-
-      {blogs.length > 0 && (
-        <section id="blogs" className="ax-card ax-section" style={{ marginTop: 18 }}>
-          <div className="ax-head">
-            <h2>📝 {blogDay.month} blogs</h2>
-            <p>
-              Go out {whenDay(blogDay.date, data.today).replace(/^on /, "on ")} ·{" "}
-              {blogDay.days === 0 ? "today!" : `${blogDay.days} day${blogDay.days === 1 ? "" : "s"} to go`} ·{" "}
-              {blogs.length - blogsLeft.length} of {blogs.length} queued or live
-            </p>
-          </div>
-          <div className="ax-blog-bar" aria-hidden>
-            <span style={{ width: `${Math.round(((blogs.length - blogsLeft.length) / blogs.length) * 100)}%` }} />
-          </div>
-          <p className="ax-joke" style={{ margin: "8px 0 14px" }}>{blogMood(blogDay.days, blogsLeft.length)}</p>
-          <div className="ax-blogs">
-            {blogs.map((b) => {
-              const current = b.status === "Drafting" ? "Not started" : b.status;
-              const choices = [
-                { status: "Not started", kind: blogDay.days <= 5 ? "late" : "none" },
-                { status: "Ready to publish", kind: "quiet" },
-                { status: "Published", kind: "ok" },
-              ] as const;
-              return (
-                <form key={b.client} action={setBlogStatusForm} className="ax-blog">
-                  <input type="hidden" name="id" value={b.id} />
-                  <input type="hidden" name="client" value={b.client} />
-                  <input type="hidden" name="blog_date" value={blogDay.date} />
-                  <b>{b.client}</b>
-                  <div className="ax-blog-pick" role="group" aria-label={`${b.client} blog`}>
-                    {choices.map((c) => (
-                      <button
-                        key={c.status}
-                        name="status"
-                        value={c.status}
-                        aria-pressed={current === c.status}
-                        className={`ax-pill ${current === c.status ? c.kind : "mute"}`}
-                      >
-                        {BLOG_LABEL[c.status]}
-                      </button>
-                    ))}
-                  </div>
-                </form>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      <div className="ax-grid-2">
-        <section id="meetings" className="ax-card ax-section" style={{ marginTop: 0 }}>
-          <div className="ax-head">
-            <h2>Meetings</h2>
-            <p>Ours, plus any from Notion</p>
-          </div>
-          {meetingDays.size === 0 ? (
-            <div className="ax-empty">
-              <span>🌴</span>
-              {emptyLine("meetings", data.today)}
+      <div className="ax-layout">
+        <div className="ax-main">
+          <section id="nudges" className="ax-card ax-section">
+            <div className="ax-head">
+              <h2>Who needs a nudge</h2>
+              <p>No reply in a week, or gone quiet</p>
             </div>
-          ) : (
-            <div>
-              {[...meetingDays.entries()].slice(0, 10).map(([day, list]) => (
-                <div key={day} className="ax-day">
-                  <div className="ax-day-name">
-                    {whenDay(day, data.today).replace(/^on /, "")}
-                    <small>{new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`))}</small>
+            <div className="ax-list">
+              {nudges.length === 0 && (
+                <div className="ax-empty">
+                  <span>😇</span>
+                  {emptyLine("checkins", data.today)}
+                </div>
+              )}
+              {nudges.slice(0, NUDGES_SHOWN).map((c) => (
+                <NudgeItem key={c.id} c={c} />
+              ))}
+              {nudges.length > NUDGES_SHOWN && (
+                <details className="ax-more">
+                  <summary className="ax-btn ax-btn-sm">
+                    Show {nudges.length - NUDGES_SHOWN} more ▾
+                  </summary>
+                  <div className="ax-list" style={{ marginTop: 10 }}>
+                    {nudges.slice(NUDGES_SHOWN).map((c) => (
+                      <NudgeItem key={c.id} c={c} />
+                    ))}
                   </div>
-                  <div>
-                    {list.map((m) => {
-                      const body = (
-                        <>
-                          <span className="ax-time">{m.time ?? "All day"}</span>
-                          {m.faces.length > 0 && (
-                            <span className="ax-faces" title={m.faces.map((f) => staffName(f)).join(", ")}>
-                              {m.faces.map((f) => (
-                                <span key={f} className={`ax-face ax-face-sm ax-p-${f}`}>{staffName(f)[0]}</span>
-                              ))}
-                            </span>
-                          )}
-                          <span>
-                            <b>{m.title}</b>
-                            {m.with && <span className="ax-why" style={{ display: "inline", marginLeft: 6 }}>with {m.with}</span>}
-                            {m.where && <span className="ax-why" style={{ display: "block", marginTop: 2 }}>📍 {m.where}</span>}
-                            {m.notes && <span className="ax-why" style={{ display: "block", marginTop: 2 }}>{m.notes}</span>}
-                          </span>
-                        </>
-                      );
-                      if (!m.ownId) {
-                        return m.href ? (
-                          <a key={m.key} className="ax-meet" href={m.href} target="_blank" rel="noreferrer">{body}</a>
-                        ) : (
-                          <div key={m.key} className="ax-meet">{body}</div>
-                        );
-                      }
-                      return (
-                        <div key={m.key} className="ax-meet">
-                          {body}
-                          <form action={deleteMeeting} style={{ marginLeft: "auto" }}>
-                            <input type="hidden" name="id" value={m.ownId} />
-                            <Submit className="ax-btn ax-btn-sm" busy="…">Remove</Submit>
-                          </form>
+                </details>
+              )}
+              {soon.length > 0 && (
+                <>
+                  <p className="ax-why" style={{ marginTop: 10 }}>Coming up</p>
+                  {soon.map((c) => {
+                    const w = nudgeWords(c, c.followUp!);
+                    return (
+                      <div key={c.id} className="ax-item is-soon">
+                        <Face slug={w.actor} />
+                        <div>
+                          <p className="ax-say" style={{ fontSize: 17 }}>
+                            <a href={`/team-access/clients/${c.id}/`}>{w.say}</a>
+                          </p>
+                          <p className="ax-why">{w.why}</p>
                         </div>
-                      );
-                    })}
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          </section>
+
+        {blogs.length > 0 && (
+          <section id="blogs" className="ax-card ax-section">
+            <div className="ax-head">
+              <h2>📝 {blogDay.month} blogs</h2>
+              <p>
+                Go out {whenDay(blogDay.date, data.today).replace(/^on /, "on ")} ·{" "}
+                {blogDay.days === 0 ? "today!" : `${blogDay.days} day${blogDay.days === 1 ? "" : "s"} to go`} ·{" "}
+                {blogs.length - blogsLeft.length} of {blogs.length} queued or live
+              </p>
+            </div>
+            <div className="ax-blog-bar" aria-hidden>
+              <span style={{ width: `${Math.round(((blogs.length - blogsLeft.length) / blogs.length) * 100)}%` }} />
+            </div>
+            <p className="ax-joke" style={{ margin: "8px 0 14px" }}>{blogMood(blogDay.days, blogsLeft.length)}</p>
+            <div className="ax-blogs">
+              {blogs.map((b) => {
+                const current = b.status === "Drafting" ? "Not started" : b.status;
+                const choices = [
+                  { status: "Not started", kind: blogDay.days <= 5 ? "late" : "none" },
+                  { status: "Ready to publish", kind: "quiet" },
+                  { status: "Published", kind: "ok" },
+                ] as const;
+                return (
+                  <form key={b.client} action={setBlogStatusForm} className={`ax-blog ${blogsDone(b.status) ? "is-done" : "is-todo"}`}>
+                    <input type="hidden" name="id" value={b.id} />
+                    <input type="hidden" name="client" value={b.client} />
+                    <input type="hidden" name="blog_date" value={blogDay.date} />
+                    <b>{b.client}</b>
+                    <div className="ax-blog-pick" role="group" aria-label={`${b.client} blog`}>
+                      {choices.map((c) => (
+                        <button
+                          key={c.status}
+                          name="status"
+                          value={c.status}
+                          aria-pressed={current === c.status}
+                          className={`ax-pill ${current === c.status ? c.kind : "mute"}`}
+                        >
+                          {BLOG_LABEL[c.status]}
+                        </button>
+                      ))}
+                    </div>
+                  </form>
+                );
+              })}
+            </div>
+          </section>
+        )}
+        </div>
+
+        <aside className="ax-side">
+          <section id="fires" className="ax-card ax-section">
+            <div className="ax-head">
+              <h2>Urgent</h2>
+              <p>Fires, red lights and urgent Notion tasks</p>
+            </div>
+            <div className="ax-list">
+              {fires.length === 0 && (
+                <div className="ax-empty">
+                  <span>🧯</span>
+                  {emptyLine("urgent", data.today)}
+                </div>
+              )}
+              {fires.map((f) => (
+                <div key={f.key} className={`ax-item ${f.red ? "is-red" : ""}`}>
+                  <Face slug={f.face.slug} emoji={f.face.emoji} />
+                  <div>
+                    <p className="ax-say" style={{ fontSize: 17 }}>{f.say}</p>
+                    <p className="ax-why">{f.why}</p>
+                    {f.urgent?.detail && <p className="ax-joke" style={{ fontStyle: "normal" }}>{f.urgent.detail}</p>}
+                    <div className="ax-row">
+                      {f.urgent && (
+                        <form action={resolveUrgent}>
+                          <input type="hidden" name="id" value={f.urgent.id} />
+                          <Submit className="ax-btn ax-btn-sm ax-btn-pink" busy="Putting it out…">✓ Sorted</Submit>
+                        </form>
+                      )}
+                      {f.client && <a className="ax-btn ax-btn-sm" href={`/team-access/clients/${f.client.id}/`}>Open {f.client.name}</a>}
+                      {f.task?.notionUrl && <a className="ax-btn ax-btn-sm" href={f.task.notionUrl} target="_blank" rel="noreferrer">Open in Notion ↗</a>}
+                    </div>
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-          {data.teamMeetingsReady ? (
-            <details style={{ marginTop: 14 }}>
-              <summary className="ax-btn ax-btn-sm">＋ Add a meeting</summary>
-              <form action={addMeeting} className="ax-form" style={{ marginTop: 14 }}>
-                <input className="ax-input" name="title" required maxLength={200} placeholder="What’s it for? e.g. Website kick-off" />
-                <div className="ax-form-2">
-                  <label className="ax-label">
-                    Day
-                    <input className="ax-input" type="date" name="meeting_date" required defaultValue={data.today} />
-                  </label>
-                  <label className="ax-label">
-                    Time <small>leave empty for all day</small>
-                    <input className="ax-input" type="time" name="start_time" />
-                  </label>
-                  <label className="ax-label">
-                    Client <small>(optional)</small>
+              <details style={{ marginTop: 6 }}>
+                <summary className="ax-btn ax-btn-sm">＋ Flag something urgent</summary>
+                <form action={addUrgent} className="ax-form" style={{ marginTop: 14 }}>
+                  <input className="ax-input" name="title" required maxLength={200} placeholder="What’s on fire? e.g. Auric’s website is down" />
+                  <div className="ax-form-2">
                     <select className="ax-select" name="client_id" defaultValue="">
-                      <option value="">No client / internal</option>
+                      <option value="">Which client? (optional)</option>
                       {data.clients.map((c) => (
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
                     </select>
-                  </label>
+                    <select className="ax-select" name="assignee_slug" defaultValue={me ?? ""}>
+                      <option value="">Who’s on it?</option>
+                      {STAFF.map((s) => (
+                        <option key={s.slug} value={s.slug}>{s.name}</option>
+                      ))}
+                    </select>
+                  </div>
                   <label className="ax-label">
-                    Where <small>(optional)</small>
-                    <input className="ax-input" name="location" maxLength={300} placeholder="Office, Zoom link, their place…" />
+                    Needs doing by <small>(optional)</small>
+                    <input className="ax-input" type="date" name="due_date" />
                   </label>
-                </div>
-                <fieldset className="ax-label" style={{ border: 0, padding: 0, margin: 0 }}>
-                  Who’s going?
-                  <div className="ax-row" style={{ marginTop: 6, flexWrap: "wrap" }}>
-                    {STAFF.map((s) => (
-                      <label key={s.slug} className="ax-attend">
-                        <input type="checkbox" name="attendees" value={s.slug} defaultChecked={s.slug === me} />
-                        <span className={`ax-face ax-face-sm ax-p-${s.slug}`}>{s.name[0]}</span>
-                        {s.name}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <textarea className="ax-textarea" name="notes" maxLength={2000} placeholder="Notes (optional)" style={{ minHeight: 60 }} />
-                <div><Submit className="ax-btn ax-btn-pink" busy="Booking…">📅 Add meeting</Submit></div>
-              </form>
-            </details>
-          ) : (
-            <p className="ax-joke" style={{ marginTop: 12 }}>Adding your own meetings needs a one-off database setup first.</p>
-          )}
-          {data.notion.message && <p className="ax-joke" style={{ marginTop: 12 }}>{data.notion.message}</p>}
-        </section>
+                  <textarea className="ax-textarea" name="detail" maxLength={2000} placeholder="Anything else the team should know" style={{ minHeight: 70 }} />
+                  <div><Submit className="ax-btn ax-btn-pink" busy="Raising the alarm…">🔥 Flag it</Submit></div>
+                </form>
+              </details>
+            </div>
+          </section>
 
-        <section id="overdue" className="ax-card ax-section" style={{ marginTop: 0 }}>
-          <div className="ax-head">
-            <h2>Overdue in Notion</h2>
-            <p>Past their due date, not done</p>
-          </div>
-          {overdueByPerson.size === 0 ? (
-            <div className="ax-empty">
-              <span>🏆</span>Nothing overdue. Who even are we?
+          <section id="meetings" className="ax-card ax-section">
+            <div className="ax-head">
+              <h2>Meetings</h2>
+              <p>Ours, plus any from Notion</p>
             </div>
-          ) : (
-            <div className="ax-list">
-              {[...overdueByPerson.entries()].map(([person, tasks]) => (
-                <details key={person} className="ax-item" style={{ display: "block" }}>
-                  <summary className="ax-say" style={{ fontSize: 17 }}>
-                    {person === "Unassigned" ? "Nobody’s" : `${person}’s`} got {tasks.length} overdue {tasks.length === 1 ? "task" : "tasks"} ▾
-                  </summary>
-                  <div style={{ marginTop: 8 }}>
-                    {tasks.slice(0, 15).map((t) => (
-                      <a key={t.id} className="ax-meet" href={t.notionUrl ?? "#"} target="_blank" rel="noreferrer">
-                        <span className="ax-time" style={{ minWidth: 90 }}>{whenDay(t.date, data.today).replace(/^on /, "")}</span>
-                        <span>
-                          {t.title}
-                          {t.project !== "General" && <span className="ax-why" style={{ display: "inline", marginLeft: 6 }}>· {t.project}</span>}
-                        </span>
-                      </a>
-                    ))}
+            {meetingDays.size === 0 ? (
+              <div className="ax-empty">
+                <span>🌴</span>
+                {emptyLine("meetings", data.today)}
+              </div>
+            ) : (
+              <div>
+                {[...meetingDays.entries()].slice(0, 10).map(([day, list]) => (
+                  <div key={day} className="ax-day">
+                    <div className="ax-day-name">
+                      {whenDay(day, data.today).replace(/^on /, "")}
+                      <small>{new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`))}</small>
+                    </div>
+                    <div>
+                      {list.map((m) => {
+                        const body = (
+                          <>
+                            <span className="ax-time">{m.time ?? "All day"}</span>
+                            {m.faces.length > 0 && (
+                              <span className="ax-faces" title={m.faces.map((f) => staffName(f)).join(", ")}>
+                                {m.faces.map((f) => (
+                                  <span key={f} className={`ax-face ax-face-sm ax-p-${f}`}>{staffName(f)[0]}</span>
+                                ))}
+                              </span>
+                            )}
+                            <span>
+                              <b>{m.title}</b>
+                              {m.with && <span className="ax-why" style={{ display: "inline", marginLeft: 6 }}>with {m.with}</span>}
+                              {m.where && <span className="ax-why" style={{ display: "block", marginTop: 2 }}>📍 {m.where}</span>}
+                              {m.notes && <span className="ax-why" style={{ display: "block", marginTop: 2 }}>{m.notes}</span>}
+                            </span>
+                          </>
+                        );
+                        if (!m.ownId) {
+                          return m.href ? (
+                            <a key={m.key} className="ax-meet" href={m.href} target="_blank" rel="noreferrer">{body}</a>
+                          ) : (
+                            <div key={m.key} className="ax-meet">{body}</div>
+                          );
+                        }
+                        return (
+                          <div key={m.key} className="ax-meet">
+                            {body}
+                            <form action={deleteMeeting} style={{ marginLeft: "auto" }}>
+                              <input type="hidden" name="id" value={m.ownId} />
+                              <Submit className="ax-btn ax-btn-sm" busy="…">Remove</Submit>
+                            </form>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </details>
-              ))}
+                ))}
+              </div>
+            )}
+            {data.teamMeetingsReady ? (
+              <details style={{ marginTop: 14 }}>
+                <summary className="ax-btn ax-btn-sm">＋ Add a meeting</summary>
+                <form action={addMeeting} className="ax-form" style={{ marginTop: 14 }}>
+                  <input className="ax-input" name="title" required maxLength={200} placeholder="What’s it for? e.g. Website kick-off" />
+                  <div className="ax-form-2">
+                    <label className="ax-label">
+                      Day
+                      <input className="ax-input" type="date" name="meeting_date" required defaultValue={data.today} />
+                    </label>
+                    <label className="ax-label">
+                      Time <small>leave empty for all day</small>
+                      <input className="ax-input" type="time" name="start_time" />
+                    </label>
+                    <label className="ax-label">
+                      Client <small>(optional)</small>
+                      <select className="ax-select" name="client_id" defaultValue="">
+                        <option value="">No client / internal</option>
+                        {data.clients.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="ax-label">
+                      Where <small>(optional)</small>
+                      <input className="ax-input" name="location" maxLength={300} placeholder="Office, Zoom link, their place…" />
+                    </label>
+                  </div>
+                  <fieldset className="ax-label" style={{ border: 0, padding: 0, margin: 0 }}>
+                    Who’s going?
+                    <div className="ax-row" style={{ marginTop: 6, flexWrap: "wrap" }}>
+                      {STAFF.map((s) => (
+                        <label key={s.slug} className="ax-attend">
+                          <input type="checkbox" name="attendees" value={s.slug} defaultChecked={s.slug === me} />
+                          <span className={`ax-face ax-face-sm ax-p-${s.slug}`}>{s.name[0]}</span>
+                          {s.name}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <textarea className="ax-textarea" name="notes" maxLength={2000} placeholder="Notes (optional)" style={{ minHeight: 60 }} />
+                  <div><Submit className="ax-btn ax-btn-pink" busy="Booking…">📅 Add meeting</Submit></div>
+                </form>
+              </details>
+            ) : (
+              <p className="ax-joke" style={{ marginTop: 12 }}>Adding your own meetings needs a one-off database setup first.</p>
+            )}
+            {data.notion.message && <p className="ax-joke" style={{ marginTop: 12 }}>{data.notion.message}</p>}
+          </section>
+
+          <section id="overdue" className="ax-card ax-section">
+            <div className="ax-head">
+              <h2>Overdue in Notion</h2>
+              <p>Past their due date, not done</p>
             </div>
-          )}
-        </section>
+            {overdueByPerson.size === 0 ? (
+              <div className="ax-empty">
+                <span>🏆</span>Nothing overdue. Who even are we?
+              </div>
+            ) : (
+              <div className="ax-list">
+                {[...overdueByPerson.entries()].map(([person, tasks]) => (
+                  <details key={person} className="ax-item" style={{ display: "block" }}>
+                    <summary className="ax-say" style={{ fontSize: 17 }}>
+                      {person === "Unassigned" ? "Nobody’s" : `${person}’s`} got {tasks.length} overdue {tasks.length === 1 ? "task" : "tasks"} ▾
+                    </summary>
+                    <div style={{ marginTop: 8 }}>
+                      {tasks.slice(0, 15).map((t) => (
+                        <a key={t.id} className="ax-meet" href={t.notionUrl ?? "#"} target="_blank" rel="noreferrer">
+                          <span className="ax-time" style={{ minWidth: 90 }}>{whenDay(t.date, data.today).replace(/^on /, "")}</span>
+                          <span>
+                            {t.title}
+                            {t.project !== "General" && <span className="ax-why" style={{ display: "inline", marginLeft: 6 }}>· {t.project}</span>}
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            )}
+          </section>
+        </aside>
       </div>
+
+      <section id="inboxes" className="ax-card ax-section ax-inboxes-card">
+        <div className="ax-head">
+          <h2>Inboxes</h2>
+          <form action={syncNow}>
+            <Submit className="ax-btn ax-btn-sm" busy="Checking inboxes…">🔄 Check emails now</Submit>
+          </form>
+        </div>
+        <div className="ax-inboxes">
+          {STAFF.map((s) => {
+            const box = mailboxes.get(s.slug);
+            return (
+              <div key={s.slug} className="ax-inbox">
+                <Face slug={s.slug} />
+                <div style={{ minWidth: 0 }}>
+                  <b>{s.name}</b>
+                  {box ? (
+                    <small className={box.last_error ? "ax-err" : ""}>{box.last_error ? `⚠️ ${box.last_error}` : `📬 Connected · ${minutesAgo(box.last_synced_at)}`}</small>
+                  ) : (
+                    <small>Not connected yet</small>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="ax-row" style={{ marginTop: 16 }}>
+          {me && (!mine || mine.last_error) && (
+            // A full page load: this hands over to Google's sign-in.
+            // eslint-disable-next-line @next/next/no-html-link-for-pages
+            <a className="ax-btn ax-btn-pink" href="/api/admin/gmail/connect/">📬 {mine ? "Reconnect" : "Connect"} my Gmail</a>
+          )}
+          {mine && (
+            <form action={disconnectGmail}>
+              <Submit className="ax-btn ax-btn-sm ax-btn-quiet" busy="Disconnecting…">Disconnect my Gmail</Submit>
+            </form>
+          )}
+          <p className="ax-why" style={{ flex: "1 1 320px" }}>
+            Read-only. We only keep the subject line and Gmail’s one-line preview of emails to and from clients. Nothing else in your inbox is saved.
+          </p>
+        </div>
+      </section>
 
       <section id="clients" className="ax-section">
         <div className="ax-head">
@@ -696,49 +740,6 @@ export default async function TeamHQ({ searchParams }: Props) {
         </div>
         <ClientGrid clients={cards} />
       </section>
-
-      <section id="inboxes" className="ax-section ax-card">
-        <div className="ax-head">
-          <h2>Inboxes</h2>
-          <form action={syncNow}>
-            <Submit className="ax-btn ax-btn-sm" busy="Checking inboxes…">🔄 Check emails now</Submit>
-          </form>
-        </div>
-        <div className="ax-inboxes">
-          {STAFF.map((s) => {
-            const box = mailboxes.get(s.slug);
-            return (
-              <div key={s.slug} className="ax-inbox">
-                <Face slug={s.slug} />
-                <div style={{ minWidth: 0 }}>
-                  <b>{s.name}</b>
-                  {box ? (
-                    <small className={box.last_error ? "ax-err" : ""}>{box.last_error ? `⚠️ ${box.last_error}` : `📬 Connected · ${minutesAgo(box.last_synced_at)}`}</small>
-                  ) : (
-                    <small>Not connected yet</small>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <div className="ax-row" style={{ marginTop: 16 }}>
-          {me && (!mine || mine.last_error) && (
-            // A full page load: this hands over to Google's sign-in.
-            // eslint-disable-next-line @next/next/no-html-link-for-pages
-            <a className="ax-btn ax-btn-pink" href="/api/admin/gmail/connect/">📬 {mine ? "Reconnect" : "Connect"} my Gmail</a>
-          )}
-          {mine && (
-            <form action={disconnectGmail}>
-              <Submit className="ax-btn ax-btn-sm ax-btn-quiet" busy="Disconnecting…">Disconnect my Gmail</Submit>
-            </form>
-          )}
-          <p className="ax-why" style={{ flex: "1 1 320px" }}>
-            Read-only. We only keep the subject line and Gmail’s one-line preview of emails to and from clients. Nothing else in your inbox is saved.
-          </p>
-        </div>
-      </section>
-
       <section className="ax-section">
         <div className="ax-head">
           <h2>Tools</h2>

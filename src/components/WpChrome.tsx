@@ -21,7 +21,8 @@ export default function WpChrome({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "";
-  const pixelOffice = pathname === "/pixel" || pathname.startsWith("/pixel/");
+  // Staff tools run full screen, without the public site's header and footer.
+  const bare = ["/pixel", "/team-access"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   useLayoutEffect(() => {
     const header = document.querySelector("header.wp-block-template-part");
@@ -593,7 +594,7 @@ export default function WpChrome({
     };
   }, []);
 
-  if (pixelOffice) return <>{children}</>;
+  if (bare) return <>{children}</>;
 
   return (
     <>
