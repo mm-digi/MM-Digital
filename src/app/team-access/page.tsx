@@ -138,6 +138,7 @@ function cardFor(c: ClientSummary, me: string | null, today: string): ClientCard
     id: c.id,
     name: c.name,
     light: c.light,
+    lightNote: c.lightNote,
     owner: c.owner_slug,
     ownerName: staffName(c.owner_slug),
     mine: Boolean(me && c.owner_slug === me),
@@ -237,6 +238,30 @@ export default async function TeamHQ({ searchParams }: Props) {
   const mailboxes = new Map(data.mailboxes.map((m) => [m.staff_slug, m]));
   const mine = me ? mailboxes.get(me) : undefined;
   const cards = data.clients.map((c) => cardFor(c, me, data.today));
+  // Today, person by person: their chases, Notion tasks due or late, meetings and fires.
+  type TodayItem = { key: string; icon: string; text: string; href?: string; late?: boolean };
+  const todayFor = (slug: string): TodayItem[] => {
+    const name = staffName(slug);
+    const items: TodayItem[] = [];
+    for (const f of fires) {
+      if (f.urgent?.assignee_slug === slug) items.push({ key: `u-${f.key}`, icon: "🔥", text: f.say, href: "#fires", late: true });
+    }
+    for (const m of allMeetings) {
+      if (m.date === data.today && m.faces.includes(slug)) items.push({ key: `m-${m.key}`, icon: "📅", text: `${m.time ? `${m.time} ` : ""}${m.title}`, href: "#meetings" });
+    }
+    for (const c of nudges) {
+      const w = nudgeWords(c, c.followUp!);
+      if (w.actor === slug) items.push({ key: `n-${c.id}`, icon: "📬", text: w.say.replace(new RegExp(`^${name}, `), "").replace(/^./, (x) => x.toUpperCase()), href: `/team-access/clients/${c.id}/` });
+    }
+    for (const t of data.notion.tasks) {
+      if (t.status === "done" || !t.date || t.date > data.today) continue;
+      if (t.assignee !== slug && !t.assigneeName.split(/,\s*/).includes(name)) continue;
+      items.push({ key: `t-${t.id}`, icon: t.overdue ? "⏰" : "✅", text: t.title, href: t.notionUrl ?? undefined, late: t.overdue });
+    }
+    return items;
+  };
+  const people = [...STAFF].sort((a, b) => (a.slug === me ? -1 : b.slug === me ? 1 : 0)).map((s) => ({ ...s, items: todayFor(s.slug) }));
+
   const summary = [
     nudges.length ? `${nudges.length} ${nudges.length === 1 ? "person" : "people"} to nudge` : "",
     fires.length ? `${fires.length} urgent thing${fires.length === 1 ? "" : "s"}` : "",
@@ -339,6 +364,35 @@ export default async function TeamHQ({ searchParams }: Props) {
           <span className="ax-stat-label">overdue tasks</span>
         </a>
       </div>
+
+      <section className="ax-today" aria-label="Today, person by person">
+        {people.map((p) => (
+          <div key={p.slug} className={`ax-card ax-today-card ${p.slug === me ? "is-me" : ""}`}>
+            <div className="ax-today-head">
+              <span className={`ax-face ax-face-sm ax-p-${p.slug}`}>{p.name[0]}</span>
+              <b>{p.slug === me ? "You" : p.name}</b>
+              <span className="ax-why">{p.items.length ? `${p.items.length} thing${p.items.length === 1 ? "" : "s"} today` : "Clear"}</span>
+            </div>
+            {p.items.length === 0 ? (
+              <p className="ax-joke">Nothing today. Biscuit?</p>
+            ) : (
+              <ul className="ax-today-list">
+                {p.items.slice(0, 5).map((i) => (
+                  <li key={i.key} className={i.late ? "is-late" : ""}>
+                    <span aria-hidden>{i.icon}</span>
+                    {i.href ? (
+                      <a href={i.href} {...(i.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>{i.text}</a>
+                    ) : (
+                      <span>{i.text}</span>
+                    )}
+                  </li>
+                ))}
+                {p.items.length > 5 && <li className="ax-today-more">and {p.items.length - 5} more</li>}
+              </ul>
+            )}
+          </div>
+        ))}
+      </section>
 
       <div className="ax-layout">
         <div className="ax-main">
