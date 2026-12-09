@@ -42,6 +42,20 @@ type Meet = {
   notes?: string;
 };
 
+/** Meetings that happen every week, shown for the next few weeks. */
+const STANDING = [{ key: "team-weekly", weekday: 1, time: "09:00", title: "Weekly team meeting", faces: STAFF.map((s) => s.slug as string) }];
+
+function standingMeetings(today: string, weeks = 3): Meet[] {
+  const start = new Date(`${today}T12:00:00Z`);
+  return STANDING.flatMap((m) => {
+    const first = new Date(start.getTime() + (((m.weekday - start.getUTCDay() + 7) % 7) * 86400_000));
+    return Array.from({ length: weeks }, (_, i) => {
+      const date = new Date(first.getTime() + i * 7 * 86400_000).toISOString().slice(0, 10);
+      return { key: `${m.key}-${date}`, date, time: m.time, title: m.title, with: "", faces: m.faces, notes: "🔁 Every Monday, all four of us" };
+    });
+  });
+}
+
 const quote = (subject: string) => (subject ? `“${subject.length > 60 ? `${subject.slice(0, 57)}…` : subject}”` : "an email");
 const whoAt = (c: ClientSummary) => (who(c) === c.name ? c.name : `${who(c)} at ${c.name}`);
 
@@ -221,6 +235,7 @@ export default async function TeamHQ({ searchParams }: Props) {
       where: m.location,
       notes: m.notes,
     })),
+    ...standingMeetings(data.today),
   ].sort((a, b) => `${a.date}${a.time ?? ""}`.localeCompare(`${b.date}${b.time ?? ""}`));
   const meetingsThisWeek = allMeetings.filter((m) => m.date <= weekEnd);
   const meetingDays = new Map<string, Meet[]>();
