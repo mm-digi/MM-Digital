@@ -103,6 +103,15 @@
 .ax-p-tash { --ax-face: var(--ax-pink); }
 .ax-p-mariette { --ax-face: var(--ax-amber); }
 .ax-p-natasha { --ax-face: var(--ax-green); }
+/* Team photos from the About Us page. The initial stays in the markup for screen readers. */
+.ax-p-max, .ax-p-tash, .ax-p-mariette, .ax-p-natasha {
+  background-size: cover; background-position: center 22%; font-size: 0;
+  box-shadow: 0 0 0 2px var(--ax-face);
+}
+.ax-p-max { background-image: url("/media/about/team/maximilian-madl.webp"); }
+.ax-p-tash { background-image: url("/media/about/team/tash-card.webp"); }
+.ax-p-mariette { background-image: url("/media/about/team/mariette-james.webp"); }
+.ax-p-natasha { background-image: url("/media/about/team/natasha-heasman-langley.webp"); }
 
 /* Meetings ---------------------------------------------------------------- */
 .ax-day { display: grid; grid-template-columns: 120px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--ax-line); }
