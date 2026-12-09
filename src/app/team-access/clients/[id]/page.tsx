@@ -6,7 +6,6 @@ import { getDashboard } from "@/lib/clients";
 import { clientLight, CLIENT_LIGHT_LABEL } from "@/lib/client-health";
 import {
   followUpFor,
-  isMeeting,
   loadNotionFeed,
   londonToday,
   taskIsFor,
@@ -62,13 +61,14 @@ export default async function ClientPage({ params }: Props) {
   const db = createAdminClient();
   const today = londonToday();
 
-  const [clientRes, emailRes, urgentRes, brandRes, mailboxRes, notion] = await Promise.all([
+  const [clientRes, emailRes, urgentRes, brandRes, mailboxRes, notion, meetingRes] = await Promise.all([
     db.from("admin_clients").select("*").eq("id", id).maybeSingle(),
     db.from("admin_emails").select("*").eq("client_id", id).order("sent_at", { ascending: false }).limit(40),
     db.from("admin_urgent").select("*").eq("client_id", id).is("resolved_at", null).order("created_at", { ascending: false }),
     db.from("admin_brand_items").select("*").eq("client_id", id).order("created_at"),
     db.from("admin_mailboxes").select("staff_slug, email"),
     loadNotionFeed(),
+    db.from("admin_meetings").select("meeting_date, start_time, title").eq("client_id", id).order("meeting_date").order("start_time", { nullsFirst: true }),
   ]);
   const client = clientRes.data as AdminClient | null;
   if (!client) notFound();
@@ -84,11 +84,11 @@ export default async function ClientPage({ params }: Props) {
   const light = client.dashboard_slug ? clientLight(client.dashboard_slug, notion.lights) : null;
 
   const tasks = notion.feed.tasks.filter((t) => t.status !== "done" && taskIsFor(t, client));
-  const meetings = tasks.filter((t) => isMeeting(t) && t.date >= today);
-  const lastMet = notion.feed.tasks
-    .filter((t) => isMeeting(t) && t.date && t.date < today && taskIsFor(t, client))
-    .sort((a, b) => b.date.localeCompare(a.date))[0];
-  const todo = tasks.filter((t) => !isMeeting(t)).sort((a, b) => (a.date || "9").localeCompare(b.date || "9"));
+  // Meetings live in Team HQ, not Notion.
+  const ownMeetings = (meetingRes.data ?? []) as { meeting_date: string; start_time: string | null; title: string }[];
+  const nextMeet = ownMeetings.find((m) => m.meeting_date >= today);
+  const lastMet = ownMeetings.filter((m) => m.meeting_date < today).at(-1);
+  const todo = [...tasks].sort((a, b) => (a.date || "9").localeCompare(b.date || "9"));
 
   const files = brand.filter((b) => b.kind === "file" && b.file_path);
   const signed = new Map<string, string>();
@@ -157,7 +157,8 @@ export default async function ClientPage({ params }: Props) {
                 Website ↗
               </a>
             )}
-            {lastMet && <span>☕ Last met {agoFromIso(`${lastMet.date}T12:00:00Z`)}</span>}
+            {nextMeet && <span>📅 {nextMeet.title} {whenDay(nextMeet.meeting_date, today)}{nextMeet.start_time ? ` at ${nextMeet.start_time}` : ""}</span>}
+            {lastMet && <span>☕ Last met {agoFromIso(`${lastMet.meeting_date}T12:00:00Z`)}</span>}
             {dashboard && <a href={`/${dashboard.slug}/`}>Analytics dashboard</a>}
           </div>
         </div>
@@ -271,18 +272,7 @@ export default async function ClientPage({ params }: Props) {
             <h2>Notion</h2>
             <p>{client.notion_name ? `Matching “${client.notion_name}”` : "Matching the client name"}</p>
           </div>
-          {meetings.length > 0 && (
-            <>
-              <p className="ax-eyebrow" style={{ marginBottom: 6 }}>Meetings</p>
-              {meetings.map((m) => (
-                <a key={m.id} className="ax-meet" href={m.notionUrl ?? "#"} target="_blank" rel="noreferrer">
-                  <span className="ax-time" style={{ minWidth: 90 }}>{whenDay(m.date, today).replace(/^on /, "")}{m.time ? ` ${m.time}` : ""}</span>
-                  <span>{m.title} <span className="ax-why" style={{ display: "inline" }}>· {m.assigneeName}</span></span>
-                </a>
-              ))}
-            </>
-          )}
-          <p className="ax-eyebrow" style={{ margin: "14px 0 6px" }}>Open tasks</p>
+          <p className="ax-eyebrow" style={{ margin: "0 0 6px" }}>Open tasks</p>
           {todo.length === 0 ? (
             <div className="ax-empty"><span>🧘</span>Nothing open in Notion for them.</div>
           ) : (
