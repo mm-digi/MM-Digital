@@ -32,6 +32,14 @@ function matches(address: string, entry: string) {
   return address.endsWith(`@${entry}`) || address.endsWith(`.${entry}`);
 }
 
+/** Sign-in links, codes and other robot mail: not a person replying, and not worth keeping. */
+const ROBOT_FROM = /^(no-?reply|do-?not-?reply|notifications?|mailer-daemon|postmaster|bounce)[^@]*@/i;
+const ROBOT_SUBJECT = /\b(sign[- ]?in (link|code)|log[- ]?in (link|code)|verification code|verify your|your (intent |forth )?code|one[- ]time (code|password)|password reset|reset your password|security code|magic link|compliance reminders?)\b/i;
+
+export function isAutomated(from: string, subject: string) {
+  return ROBOT_FROM.test(from) || ROBOT_SUBJECT.test(subject);
+}
+
 const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** Words that point at this client in a subject line: its names and its email domains. */
@@ -122,6 +130,7 @@ export async function syncMailbox(mailbox: Mailbox): Promise<SyncResult> {
     for (const message of messages) {
       if (!message || message.labelIds?.some((l) => l === "DRAFT" || l === "SPAM" || l === "TRASH")) continue;
       const h = headersOf(message);
+      if (isAutomated(h.from, h.subject)) continue;
       const out = h.from === mailbox.email.toLowerCase() || h.from.endsWith(OUR_DOMAIN);
       const clientId = clientFor(out ? h.to : [h.from], clients, `${h.subject} ${h.snippet}`);
       if (!clientId) continue;

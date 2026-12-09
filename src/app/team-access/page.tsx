@@ -132,7 +132,7 @@ function cardFor(c: ClientSummary, me: string | null, today: string): ClientCard
   else pill = { kind: "ok", text: c.status === "lead" ? "Lead" : "All good" };
 
   const extras: string[] = [];
-  if (c.nextMeeting) extras.push(`📅 Meeting ${whenDay(c.nextMeeting.date, today)}`);
+  if (c.nextMeeting) extras.push(`📅 Meeting ${whenDay(c.nextMeeting.meeting_date, today)}`);
   if (c.openTasks.length) extras.push(`✅ ${c.openTasks.length} open task${c.openTasks.length === 1 ? "" : "s"}`);
   return {
     id: c.id,
@@ -212,18 +212,9 @@ export default async function TeamHQ({ searchParams }: Props) {
   }
 
   const weekEnd = new Date(Date.parse(`${data.today}T12:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10);
-  // Notion meetings and the team's own ones, side by side.
+  // Meetings booked in Team HQ, plus the standing weekly ones.
   const clientName = new Map(data.clients.map((c) => [c.id, c.name]));
   const allMeetings: Meet[] = [
-    ...data.meetings.map((m) => ({
-      key: m.id,
-      date: m.date,
-      time: m.time,
-      title: m.title,
-      with: m.project !== "General" ? m.project : "",
-      faces: m.assignee ? [m.assignee] : [],
-      href: m.notionUrl,
-    })),
     ...data.teamMeetings.map((m) => ({
       key: m.id,
       date: m.meeting_date,
@@ -514,7 +505,7 @@ export default async function TeamHQ({ searchParams }: Props) {
           <section id="meetings" className="ax-card ax-section">
             <div className="ax-head">
               <h2>Meetings</h2>
-              <p>Ours, plus any from Notion</p>
+              <p>Booked here in Team HQ</p>
             </div>
             {meetingDays.size === 0 ? (
               <div className="ax-empty">

@@ -74,8 +74,14 @@ export async function updateClient(form: FormData) {
   if (error) throw new Error(error.message);
   const changed = JSON.stringify([...((before?.email_match as string[]) ?? [])].sort()) !== JSON.stringify([...match].sort());
   if (changed) {
-    // Re-match this client's emails from scratch with the new addresses.
-    await db.from("admin_emails").delete().eq("client_id", id);
+    // Re-match from scratch: this client's emails, and those of any client
+    // sharing an address with it (same owners, several businesses).
+    const touched = new Set([...((before?.email_match as string[]) ?? []), ...match]);
+    const { data: others } = await db.from("admin_clients").select("id, email_match");
+    const ids = (others ?? [])
+      .filter((c) => c.id === id || ((c.email_match as string[]) ?? []).some((e) => touched.has(e)))
+      .map((c) => c.id as string);
+    await db.from("admin_emails").delete().in("client_id", ids);
     await lookBackAgain();
     after(() => syncMailboxes(0));
   }

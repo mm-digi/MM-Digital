@@ -81,7 +81,7 @@ export type ClientSummary = AdminClient & {
   lastIn: EmailRow | null;
   followUp: FollowUp | null;
   openTasks: TaskItem[];
-  nextMeeting: TaskItem | null;
+  nextMeeting: TeamMeeting | null;
 };
 
 export type NotionFeed = { tasks: TaskItem[]; blogs: BlogRow[]; message: string | null; live: boolean };
@@ -95,12 +95,6 @@ export function londonToday(date = new Date()) {
 
 export function daysSince(iso: string, now = Date.now()) {
   return Math.floor((now - Date.parse(iso)) / DAY);
-}
-
-const MEETING_WORDS = /\b(meeting|call|catch[ -]?up|zoom|teams|meet|kick[ -]?off|onboarding|review session|workshop|shoot|photoshoot|visit)\b/i;
-
-export function isMeeting(task: TaskItem) {
-  return task.kind === "meeting" || MEETING_WORDS.test(task.title);
 }
 
 const squash = (text: string) => text.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]/g, "");
@@ -231,10 +225,9 @@ export async function loadDashboard() {
     if (!map.has(email.client_id)) map.set(email.client_id, email);
   }
 
+  // Notion only holds tasks; meetings are the ones booked in Team HQ.
   const openTasks = notion.feed.tasks.filter((t) => t.status !== "done");
-  const upcoming = openTasks
-    .filter((t) => isMeeting(t) && t.date >= today)
-    .sort((a, b) => `${a.date}${a.time ?? ""}`.localeCompare(`${b.date}${b.time ?? ""}`));
+  const teamMeetings = (teamMeetingsResult.data ?? []) as TeamMeeting[];
 
   const clients: ClientSummary[] = clientsResult.clients.map((client) => {
     const out = lastOut.get(client.id) ?? null;
@@ -245,8 +238,8 @@ export async function loadDashboard() {
       lastOut: out,
       lastIn: inn,
       followUp: followUpFor(client, out, inn, today),
-      openTasks: openTasks.filter((t) => !isMeeting(t) && taskIsFor(t, client)),
-      nextMeeting: upcoming.find((t) => taskIsFor(t, client)) ?? null,
+      openTasks: openTasks.filter((t) => taskIsFor(t, client)),
+      nextMeeting: teamMeetings.find((m) => m.client_id === client.id) ?? null,
     };
   });
 
@@ -258,11 +251,10 @@ export async function loadDashboard() {
     mailboxes: (mailboxResult.data ?? []) as MailboxRow[],
     notion: notion.feed,
     blogs: notion.feed.blogs,
-    meetings: upcoming,
-    teamMeetings: (teamMeetingsResult.data ?? []) as TeamMeeting[],
+    teamMeetings,
     /** False until migration 006 has been run in Supabase. */
     teamMeetingsReady: !teamMeetingsResult.error,
-    overdue: openTasks.filter((t) => t.overdue && !isMeeting(t)),
+    overdue: openTasks.filter((t) => t.overdue),
     urgentTasks: openTasks.filter((t) => t.priority === "urgent"),
   };
 }
