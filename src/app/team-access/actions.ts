@@ -6,9 +6,9 @@ import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isStaffSlug, requireStaff } from "@/lib/admin/staff";
 import { lookBackAgain, normaliseMatch, syncMailboxes } from "@/lib/admin/sync";
-import { londonToday } from "@/lib/admin/data";
+import { forgetNotionFeed, londonToday } from "@/lib/admin/data";
 import { importNotionClients } from "@/lib/admin/notion-import";
-import { BLOG_STATUSES, saveBlog, type BlogStatus } from "@/lib/admin/notion-extra";
+import { BLOG_STATUSES, setBlogStatus, type BlogStatus } from "@/lib/admin/notion-extra";
 
 const BUCKET = "brand-kits";
 const STATUSES = new Set(["active", "paused", "lead", "former"]);
@@ -89,6 +89,15 @@ export async function markCheckedIn(form: FormData) {
     .from("admin_clients")
     .update({ checked_in_at: new Date().toISOString(), checked_in_by: session.staff ?? session.username, snoozed_until: null })
     .eq("id", id);
+  refresh(id);
+}
+
+/** No chase needed for what we've sent so far. A new email from us starts the clock again. */
+export async function chaseNotNeeded(form: FormData) {
+  await requireStaff();
+  const id = text(form, "id");
+  const { error } = await createAdminClient().from("admin_clients").update({ chase_cleared_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error("Team HQ needs one quick setup step: run supabase/migrations/007_chase_not_needed.sql in Supabase.");
   refresh(id);
 }
 
@@ -238,26 +247,16 @@ export async function importFromNotion() {
 
 const isoDate = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
 
-/** Save a client's blog to the Notion blog tracker, then go back to the blog list. */
-export async function saveBlogForm(form: FormData) {
+/** Tick a client's blog as not done, queued or live for the coming blog day. */
+export async function setBlogStatusForm(form: FormData) {
   await requireStaff();
-  const id = text(form, "id");
   const client = text(form, "client", 120);
-  if (!client) return;
   const status = text(form, "status") as BlogStatus;
-  let url = text(form, "url", 500);
-  if (url && !/^https?:\/\//i.test(url)) url = `https://${url}`;
-  await saveBlog(id || null, {
-    client,
-    title: text(form, "title", 300),
-    about: text(form, "about", 2000),
-    status: BLOG_STATUSES.includes(status) ? status : "Not started",
-    scheduled: isoDate(text(form, "scheduled")),
-    published: isoDate(text(form, "published")),
-    url: url || null,
-  });
+  const blogDate = isoDate(text(form, "blog_date"));
+  if (!client || !blogDate || !BLOG_STATUSES.includes(status)) return;
+  await setBlogStatus(orNull(text(form, "id")), client, status, blogDate, londonToday());
+  forgetNotionFeed();
   revalidatePath("/team-access/");
-  redirect("/team-access/#blogs");
 }
 
 /** Add one of the team's own meetings (kept in Team HQ, not Notion). */

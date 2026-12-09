@@ -240,5 +240,52 @@
   display: grid; gap: 6px; align-content: start; justify-items: start; background: var(--ax-card-2); border: 1px solid var(--ax-line);
   border-radius: 16px; padding: 12px 14px; transition: border-color 0.15s ease;
 }
-.ax-blog:hover { border-color: var(--ax-pink); }
 .ax-blog .ax-why { font-size: 13px; }
+.ax-blog-pick { display: flex; flex-wrap: wrap; gap: 4px; }
+.ax-blog-pick button { cursor: pointer; font: inherit; font-size: 12px; }
+.ax-blog-pick button[aria-pressed="false"]:hover { color: var(--ax-text, #fff); }
+.ax-blog-pick button.none[aria-pressed="true"] { color: var(--ax-soft); }
+
+/* Extra nudges, tucked away */
+.ax-more > summary { list-style: none; width: fit-content; }
+.ax-more > summary::-webkit-details-marker { display: none; }
+.ax-more[open] > summary { margin-bottom: 4px; }
+
+/* The Team HQ cat --------------------------------------------------------- */
+.ax-cat {
+  position: fixed; right: 22px; bottom: 14px; z-index: 60;
+  display: flex; align-items: flex-end; gap: 4px; pointer-events: none;
+}
+.ax-cat.is-away { visibility: hidden; }
+.ax-cat-body {
+  pointer-events: auto; background: none; border: 0; padding: 0; width: 132px; height: 132px;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
+}
+.ax-cat-anim, .ax-cat-anim svg { width: 100% !important; height: 100% !important; display: block; }
+.ax-cat.is-in .ax-cat-body { animation: ax-cat-in 2.6s cubic-bezier(0.25, 0.7, 0.3, 1) both; }
+.ax-cat.is-out .ax-cat-body { animation: ax-cat-out 2.6s cubic-bezier(0.6, 0, 0.8, 0.4) both; }
+@keyframes ax-cat-in { from { transform: translateX(calc(100% + 40px)); } to { transform: none; } }
+@keyframes ax-cat-out { from { transform: none; } to { transform: translateX(calc(100% + 40px)); } }
+.ax .ax-cat-bubble {
+  pointer-events: auto; position: relative; max-width: 260px; margin-bottom: 92px !important;
+  background: var(--ax-text); color: #1a1418; border-radius: 18px; padding: 12px 15px;
+  font-size: 15px; line-height: 1.4; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  animation: ax-cat-pop 0.28s cubic-bezier(0.3, 1.4, 0.5, 1) both; transform-origin: bottom right;
+}
+.ax-cat-bubble::after {
+  content: ""; position: absolute; right: -7px; bottom: 16px; width: 16px; height: 16px;
+  background: inherit; transform: rotate(45deg); border-radius: 3px;
+}
+.ax .ax-cat-bubble a { text-decoration: underline; text-decoration-color: var(--ax-pink); text-underline-offset: 3px; }
+@keyframes ax-cat-pop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+  .ax-cat { right: 8px; bottom: 8px; }
+  .ax-cat-body { width: 96px; height: 96px; }
+  .ax .ax-cat-bubble { max-width: 200px; font-size: 14px; margin-bottom: 70px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-cat.is-in .ax-cat-body { animation: ax-cat-fade 0.4s both; }
+  .ax-cat.is-out .ax-cat-body { animation: ax-cat-fade 0.4s reverse both; }
+  .ax-cat-bubble { animation: none; }
+}
+@keyframes ax-cat-fade { from { opacity: 0; } to { opacity: 1; } }

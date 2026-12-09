@@ -73,10 +73,10 @@ async function query(database: string, body: object) {
 export const BLOG_STATUSES: BlogStatus[] = ["Not started", "Drafting", "Ready to publish", "Published"];
 /** What the team calls each Notion status. */
 export const BLOG_LABEL: Record<BlogStatus, string> = {
-  "Not started": "Not started",
-  Drafting: "Drafting",
+  "Not started": "Not done",
+  Drafting: "Not done",
   "Ready to publish": "Queued",
-  Published: "Published",
+  Published: "Live",
 };
 
 function toBlog(page: Page): BlogRow {
@@ -137,37 +137,21 @@ async function notionWrite(path: string, method: "GET" | "PATCH" | "POST", body?
   return data;
 }
 
-export async function loadBlog(id: string): Promise<BlogRow | null> {
-  const page = await notionWrite(`/pages/${id}`, "GET").catch(() => null);
-  if (!page || page.archived) return null;
-  return toBlog(page);
-}
-
-export type BlogInput = {
-  client: string;
-  title: string;
-  about: string;
-  status: BlogStatus;
-  scheduled: string | null;
-  published: string | null;
-  url: string | null;
-};
-
-/** Save a blog to the Notion tracker. Creates the row when there's no id yet. */
-export async function saveBlog(id: string | null, blog: BlogInput) {
+/**
+ * Mark a client's blog for this blog day as not done, queued or live in the
+ * Notion tracker. Creates that month's row when there isn't one yet.
+ */
+export async function setBlogStatus(id: string | null, client: string, status: BlogStatus, blogDate: string, today: string) {
   const date = (value: string | null) => ({ date: value ? { start: value } : null });
   const properties = {
-    "Blog title": { title: [{ text: { content: `${blog.client} - ${blog.title}`.slice(0, 2000) } }] },
-    About: { rich_text: blog.about ? [{ text: { content: blog.about.slice(0, 2000) } }] : [] },
-    Status: { status: { name: blog.status } },
-    "Scheduled date": date(blog.scheduled),
-    "Published date": date(blog.published),
-    "Blog URL": { url: blog.url },
+    Status: { status: { name: status } },
+    "Scheduled date": date(blogDate),
+    "Published date": date(status === "Published" ? today : null),
   };
   if (id) return (await notionWrite(`/pages/${id}`, "PATCH", { properties })).id;
   const created = await notionWrite("/pages", "POST", {
     parent: { database_id: BLOG_TRACKER },
-    properties: { ...properties, Client: { select: { name: blog.client } } },
+    properties: { ...properties, "Blog title": { title: [{ text: { content: `${client} -` } }] }, Client: { select: { name: client } } },
   });
   return created.id;
 }

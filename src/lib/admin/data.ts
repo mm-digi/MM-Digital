@@ -25,6 +25,8 @@ export type AdminClient = {
   snoozed_until: string | null;
   checked_in_at: string | null;
   checked_in_by: string | null;
+  /** Set by "Chase-up not needed". Missing until migration 007 runs. */
+  chase_cleared_at?: string | null;
 };
 
 export type EmailRow = {
@@ -119,6 +121,11 @@ type Feed = { feed: NotionFeed; lights: Record<string, ClientLight> };
 const FEED_SECONDS = 90;
 let feedCache: { at: number; value: Promise<Feed> } | null = null;
 
+/** Drop the kept Notion answer, after Team HQ itself changes something in Notion. */
+export function forgetNotionFeed() {
+  feedCache = null;
+}
+
 /** Notion tasks for the dashboard, de-duplicated (one card per page, not per assignee). */
 export function loadNotionFeed(): Promise<Feed> {
   if (feedCache && Date.now() - feedCache.at < FEED_SECONDS * 1000) return feedCache.value;
@@ -172,7 +179,9 @@ export function followUpFor(client: AdminClient, lastOut: EmailRow | null, lastI
   if (client.snoozed_until && client.snoozed_until >= today) return null;
   if (client.checked_in_at && daysSince(client.checked_in_at, now) < client.followup_days) return null;
   if (!client.email_match.length) return null;
+  const cleared = client.chase_cleared_at ?? null;
   if (lastOut && (!lastIn || lastIn.sent_at < lastOut.sent_at)) {
+    if (cleared && Date.parse(lastOut.sent_at) <= Date.parse(cleared)) return null;
     const days = daysSince(lastOut.sent_at, now);
     const dueIn = client.followup_days - days;
     if (dueIn <= 0) return { kind: "waiting", days, dueIn: 0, lastOut, lastIn };
@@ -181,7 +190,7 @@ export function followUpFor(client: AdminClient, lastOut: EmailRow | null, lastI
   }
   const latest = [lastOut, lastIn].filter(Boolean).sort((a, b) => b!.sent_at.localeCompare(a!.sent_at))[0];
   if (!latest) return null;
-  const days = daysSince(latest.sent_at, now);
+  const days = daysSince(cleared && cleared > latest.sent_at ? cleared : latest.sent_at, now);
   return days >= QUIET_DAYS ? { kind: "quiet", days, dueIn: 0, lastOut, lastIn } : null;
 }
 

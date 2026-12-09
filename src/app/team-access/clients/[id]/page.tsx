@@ -16,7 +16,7 @@ import {
 } from "@/lib/admin/data";
 import { STAFF, requireStaff } from "@/lib/admin/staff";
 import { agoFromIso, daysAgo, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
-import { addBrandItem, addUrgent, deleteBrandItem, markCheckedIn, resolveUrgent, snoozeClient, updateClient } from "../../actions";
+import { addBrandItem, addUrgent, chaseNotNeeded, deleteBrandItem, markCheckedIn, resolveUrgent, snoozeClient, updateClient } from "../../actions";
 import { Submit } from "../../ui";
 import { BrandUpload } from "./brand-upload";
 
@@ -180,6 +180,12 @@ export default async function ClientPage({ params }: Props) {
             <input type="hidden" name="id" value={client.id} />
             <Submit className="ax-btn ax-btn-pink" busy="Nice…">✓ I’ve checked in</Submit>
           </form>
+          {follow && (
+            <form action={chaseNotNeeded}>
+              <input type="hidden" name="id" value={client.id} />
+              <Submit busy="Crossing it off…">🙅 Chase-up not needed</Submit>
+            </form>
+          )}
           <form action={snoozeClient} className="ax-row">
             <input type="hidden" name="id" value={client.id} />
             <select className="ax-select" name="days" defaultValue="7" style={{ width: "auto", borderRadius: 999, padding: "9px 14px" }} aria-label="Snooze for">
