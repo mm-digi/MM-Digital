@@ -8,8 +8,9 @@ import { syncMailboxes } from "@/lib/admin/sync";
 import { agoFromIso, blogMood, daysAgo, emptyLine, greeting, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
 import { BLOG_LABEL, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra";
 import type { TaskItem } from "@/pixel/types";
-import { addClient, addMeeting, addUrgent, deleteMeeting, disconnectGmail, importFromNotion, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
+import { addClient, addMeeting, addUrgent, chaseNotNeeded, deleteMeeting, disconnectGmail, setBlogStatusForm, importFromNotion, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
 import { ClientGrid, Submit, type ClientCard } from "./ui";
+import { TeamCat, type CatLine } from "./cat";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -70,6 +71,39 @@ function nudgeWords(c: ClientSummary, f: FollowUp) {
     why: `${name} sent ${quote(f.lastOut?.subject ?? "")} ${daysAgo(f.days)}. No reply from ${whoAt(c)} yet.`,
     joke: waitingJoke(`${c.id}${f.lastOut?.id}`),
   };
+}
+
+const NUDGES_SHOWN = 3;
+
+function NudgeItem({ c }: { c: ClientSummary }) {
+  const w = nudgeWords(c, c.followUp!);
+  return (
+    <div className="ax-item">
+      <Face slug={w.actor} />
+      <div>
+        <p className="ax-say">
+          <a href={`/team-access/clients/${c.id}/`}>{w.say}</a>
+        </p>
+        <p className="ax-why">{w.why}</p>
+        {w.joke && <p className="ax-joke">{w.joke}</p>}
+        <div className="ax-row">
+          <form action={markCheckedIn}>
+            <input type="hidden" name="id" value={c.id} />
+            <Submit className="ax-btn ax-btn-sm ax-btn-pink" busy="Nice…">✓ Done, I chased</Submit>
+          </form>
+          <form action={chaseNotNeeded}>
+            <input type="hidden" name="id" value={c.id} />
+            <Submit className="ax-btn ax-btn-sm" busy="Crossing it off…">🙅 Chase-up not needed</Submit>
+          </form>
+          <form action={snoozeClient}>
+            <input type="hidden" name="id" value={c.id} />
+            <input type="hidden" name="days" value="7" />
+            <Submit className="ax-btn ax-btn-sm" busy="Snoozing…">😴 Snooze a week</Submit>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function cardFor(c: ClientSummary, me: string | null, today: string): ClientCard {
@@ -203,6 +237,39 @@ export default async function TeamHQ({ searchParams }: Props) {
     meetingsThisWeek.length ? `${meetingsThisWeek.length} meeting${meetingsThisWeek.length === 1 ? "" : "s"} this week` : "",
   ].filter(Boolean);
 
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const cat: CatLine[] = [];
+  for (const c of nudges.slice(0, 3)) {
+    const w = nudgeWords(c, c.followUp!);
+    cat.push(
+      c.followUp!.kind === "waiting"
+        ? { pose: "clipboard", text: `Psst. ${w.say}. It’s been ${c.followUp!.days} days. I’ve been counting.`, href: "#nudges" }
+        : { pose: "stars", text: `${c.name} has gone very quiet. Quieter than me at 3am, and I’m never quiet at 3am.`, href: "#nudges" },
+    );
+  }
+  if (blogs.length) {
+    const left = blogsLeft.length;
+    if (!left && blogDay.days === 0) cat.push({ pose: "party", text: `It’s blog day and every single one is out. Treats all round!`, href: "#blogs" });
+    else if (!left) cat.push({ pose: "hearts", text: `All ${blogs.length} ${blogDay.month} blogs are ready. I’m so proud I could cough up a hairball.`, href: "#blogs" });
+    else if (blogDay.days === 0) cat.push({ pose: "clipboard", text: `It’s blog day and ${plural(left, "blog isn’t", "blogs aren’t")} ready yet. I’ll sit on the keyboard if that helps.`, href: "#blogs" });
+    else if (blogDay.days <= 5)
+      cat.push({ pose: "clipboard", text: `${plural(left, "blog", "blogs")} still to go, and they go out ${whenDay(blogDay.date, data.today)}. ${blogsLeft.slice(0, 3).map((b) => b.client).join(", ")}${left > 3 ? " and friends" : ""}, I’m looking at you.`, href: "#blogs" });
+    else if (blogDay.days <= 14) cat.push({ pose: "stars", text: `Blog day is in ${blogDay.days} days. “Plenty of time,” said every cat right before bath time.`, href: "#blogs" });
+  }
+  const tomorrow = new Date(Date.parse(`${data.today}T12:00:00Z`) + 86400_000).toISOString().slice(0, 10);
+  for (const m of allMeetings.filter((m) => m.date === data.today).slice(0, 2)) {
+    cat.push({ pose: "clipboard", text: `${m.title}${m.with ? ` with ${m.with}` : ""} today${m.time ? ` at ${m.time}` : ""}. I’ll keep your chair warm.`, href: "#meetings" });
+  }
+  const firstTomorrow = allMeetings.find((m) => m.date === tomorrow);
+  if (firstTomorrow) cat.push({ pose: "stars", text: `Tomorrow: ${firstTomorrow.title}${firstTomorrow.time ? ` at ${firstTomorrow.time}` : ""}. Brush your fur.`, href: "#meetings" });
+  if (fires.length) cat.push({ pose: "stars", text: `${plural(fires.length, "urgent thing", "urgent things")} on the list. I’d help, but no thumbs.`, href: "#fires" });
+  if (data.overdue.length) cat.push({ pose: "clipboard", text: `${plural(data.overdue.length, "Notion task is", "Notion tasks are")} overdue. I’ve knocked less important things off tables.`, href: "#overdue" });
+  const london = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", hour: "numeric", hourCycle: "h23" }).formatToParts(new Date());
+  if (london.find((p) => p.type === "weekday")?.value === "Friday" && Number(london.find((p) => p.type === "hour")?.value) >= 14)
+    cat.push({ pose: "party", text: `It’s Friday afternoon! I’ve already clocked off. Lead by example, I say.` });
+  if (!nudges.length && !fires.length) cat.push({ pose: "hearts", text: `Nobody to chase and nothing on fire. ${myName}, you’re doing brilliantly. Nap?` });
+  if (!cat.length) cat.push({ pose: "hearts", text: `All quiet. I’m going for a nap. Wake me if anything happens.` });
+
   return (
     <div className="ax">
       <div className="ax-top">
@@ -280,32 +347,21 @@ export default async function TeamHQ({ searchParams }: Props) {
                 {emptyLine("checkins", data.today)}
               </div>
             )}
-            {nudges.map((c) => {
-              const w = nudgeWords(c, c.followUp!);
-              return (
-                <div key={c.id} className="ax-item">
-                  <Face slug={w.actor} />
-                  <div>
-                    <p className="ax-say">
-                      <a href={`/team-access/clients/${c.id}/`}>{w.say}</a>
-                    </p>
-                    <p className="ax-why">{w.why}</p>
-                    {w.joke && <p className="ax-joke">{w.joke}</p>}
-                    <div className="ax-row">
-                      <form action={markCheckedIn}>
-                        <input type="hidden" name="id" value={c.id} />
-                        <Submit className="ax-btn ax-btn-sm ax-btn-pink" busy="Nice…">✓ Done, I chased</Submit>
-                      </form>
-                      <form action={snoozeClient}>
-                        <input type="hidden" name="id" value={c.id} />
-                        <input type="hidden" name="days" value="7" />
-                        <Submit className="ax-btn ax-btn-sm" busy="Snoozing…">😴 Snooze a week</Submit>
-                      </form>
-                    </div>
-                  </div>
+            {nudges.slice(0, NUDGES_SHOWN).map((c) => (
+              <NudgeItem key={c.id} c={c} />
+            ))}
+            {nudges.length > NUDGES_SHOWN && (
+              <details className="ax-more">
+                <summary className="ax-btn ax-btn-sm">
+                  Show {nudges.length - NUDGES_SHOWN} more ▾
+                </summary>
+                <div className="ax-list" style={{ marginTop: 10 }}>
+                  {nudges.slice(NUDGES_SHOWN).map((c) => (
+                    <NudgeItem key={c.id} c={c} />
+                  ))}
                 </div>
-              );
-            })}
+              </details>
+            )}
             {soon.length > 0 && (
               <>
                 <p className="ax-why" style={{ marginTop: 10 }}>Coming up</p>
@@ -406,17 +462,32 @@ export default async function TeamHQ({ searchParams }: Props) {
           <p className="ax-joke" style={{ margin: "8px 0 14px" }}>{blogMood(blogDay.days, blogsLeft.length)}</p>
           <div className="ax-blogs">
             {blogs.map((b) => {
-              const kind = b.status === "Published" ? "ok" : b.status === "Ready to publish" ? "quiet" : b.status === "Drafting" ? "wait" : blogDay.days <= 5 ? "late" : "none";
+              const current = b.status === "Drafting" ? "Not started" : b.status;
+              const choices = [
+                { status: "Not started", kind: blogDay.days <= 5 ? "late" : "none" },
+                { status: "Ready to publish", kind: "quiet" },
+                { status: "Published", kind: "ok" },
+              ] as const;
               return (
-                <Link
-                  key={b.client}
-                  className="ax-blog"
-                  href={b.id ? `/team-access/blogs/${b.id}/` : `/team-access/blogs/new/?client=${encodeURIComponent(b.client)}`}
-                >
+                <form key={b.client} action={setBlogStatusForm} className="ax-blog">
+                  <input type="hidden" name="id" value={b.id} />
+                  <input type="hidden" name="client" value={b.client} />
+                  <input type="hidden" name="blog_date" value={blogDay.date} />
                   <b>{b.client}</b>
-                  <span className="ax-why" style={{ marginTop: 0 }}>{b.title || "No title yet"}</span>
-                  <span className={`ax-pill ${kind}`}>{BLOG_LABEL[b.status]}</span>
-                </Link>
+                  <div className="ax-blog-pick" role="group" aria-label={`${b.client} blog`}>
+                    {choices.map((c) => (
+                      <button
+                        key={c.status}
+                        name="status"
+                        value={c.status}
+                        aria-pressed={current === c.status}
+                        className={`ax-pill ${current === c.status ? c.kind : "mute"}`}
+                      >
+                        {BLOG_LABEL[c.status]}
+                      </button>
+                    ))}
+                  </div>
+                </form>
               );
             })}
           </div>
@@ -680,6 +751,7 @@ export default async function TeamHQ({ searchParams }: Props) {
           </details>
         </div>
       </section>
+      <TeamCat lines={cat} />
     </div>
   );
 }
