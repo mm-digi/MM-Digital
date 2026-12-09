@@ -51,7 +51,18 @@ export type UrgentRow = {
   created_at: string;
 };
 
-export type MailboxRow = { staff_slug: string; email: string; last_synced_at: string | null; last_error: string | null };
+export type TeamMeeting = {
+  id: string;
+  title: string;
+  client_id: string | null;
+  meeting_date: string;
+  start_time: string | null;
+  location: string;
+  attendees: string[];
+  notes: string;
+  created_by: string;
+};
+export type MailboxRow ={ staff_slug: string; email: string; last_synced_at: string | null; last_error: string | null };
 
 export type FollowUp = {
   /** waiting: we emailed and they haven't replied; soon: same, due in a day or two; quiet: no emails either way. */
@@ -189,12 +200,19 @@ export async function loadDashboard() {
   const db = createAdminClient();
   const today = londonToday();
   const since = new Date(Date.now() - 180 * DAY).toISOString();
-  const [clientsResult, emailsResult, urgentResult, mailboxResult, notion] = await Promise.all([
+  const [clientsResult, emailsResult, urgentResult, mailboxResult, notion, teamMeetingsResult] = await Promise.all([
     loadClients(),
     db.from("admin_emails").select("*").gte("sent_at", since).order("sent_at", { ascending: false }).limit(5000),
     db.from("admin_urgent").select("*").is("resolved_at", null).order("created_at", { ascending: false }),
     db.from("admin_mailboxes").select("staff_slug, email, last_synced_at, last_error"),
     loadNotionFeed(),
+    db
+      .from("admin_meetings")
+      .select("*")
+      .gte("meeting_date", today)
+      .order("meeting_date")
+      .order("start_time", { nullsFirst: true })
+      .limit(60),
   ]);
 
   const lastOut = new Map<string, EmailRow>();
@@ -232,6 +250,9 @@ export async function loadDashboard() {
     notion: notion.feed,
     blogs: notion.feed.blogs,
     meetings: upcoming,
+    teamMeetings: (teamMeetingsResult.data ?? []) as TeamMeeting[],
+    /** False until migration 006 has been run in Supabase. */
+    teamMeetingsReady: !teamMeetingsResult.error,
     overdue: openTasks.filter((t) => t.overdue && !isMeeting(t)),
     urgentTasks: openTasks.filter((t) => t.priority === "urgent"),
   };
