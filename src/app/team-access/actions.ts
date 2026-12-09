@@ -8,6 +8,7 @@ import { isStaffSlug, requireStaff } from "@/lib/admin/staff";
 import { lookBackAgain, normaliseMatch, syncMailboxes } from "@/lib/admin/sync";
 import { londonToday } from "@/lib/admin/data";
 import { importNotionClients } from "@/lib/admin/notion-import";
+import { BLOG_STATUSES, saveBlog, type BlogStatus } from "@/lib/admin/notion-extra";
 
 const BUCKET = "brand-kits";
 const STATUSES = new Set(["active", "paused", "lead", "former"]);
@@ -233,4 +234,61 @@ export async function importFromNotion() {
   }
   refresh();
   redirect(`/team-access/?${query}#clients`);
+}
+
+const isoDate = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
+
+/** Save a client's blog to the Notion blog tracker, then go back to the blog list. */
+export async function saveBlogForm(form: FormData) {
+  await requireStaff();
+  const id = text(form, "id");
+  const client = text(form, "client", 120);
+  if (!client) return;
+  const status = text(form, "status") as BlogStatus;
+  let url = text(form, "url", 500);
+  if (url && !/^https?:\/\//i.test(url)) url = `https://${url}`;
+  await saveBlog(id || null, {
+    client,
+    title: text(form, "title", 300),
+    about: text(form, "about", 2000),
+    status: BLOG_STATUSES.includes(status) ? status : "Not started",
+    scheduled: isoDate(text(form, "scheduled")),
+    published: isoDate(text(form, "published")),
+    url: url || null,
+  });
+  revalidatePath("/team-access/");
+  redirect("/team-access/#blogs");
+}
+
+/** Add one of the team's own meetings (kept in Team HQ, not Notion). */
+export async function addMeeting(form: FormData) {
+  const session = await requireStaff();
+  const title = text(form, "title", 200);
+  const date = isoDate(text(form, "meeting_date"));
+  if (!title || !date) return;
+  const time = text(form, "start_time", 5);
+  const clientId = orNull(text(form, "client_id"));
+  const attendees = form.getAll("attendees").map(String).filter(isStaffSlug);
+  const { error } = await createAdminClient()
+    .from("admin_meetings")
+    .insert({
+      title,
+      client_id: clientId,
+      meeting_date: date,
+      start_time: /^\d{2}:\d{2}$/.test(time) ? time : null,
+      location: text(form, "location", 300),
+      attendees: [...new Set(attendees)],
+      notes: text(form, "notes", 2000),
+      created_by: session.staff ?? session.username,
+    });
+  if (error) throw new Error(/admin_meetings/.test(error.message) ? "Meetings need a one-off database setup first." : error.message);
+  refresh(clientId ?? undefined);
+}
+
+export async function deleteMeeting(form: FormData) {
+  await requireStaff();
+  const id = text(form, "id");
+  if (!id) return;
+  const { data } = await createAdminClient().from("admin_meetings").delete().eq("id", id).select("client_id").maybeSingle();
+  refresh(data?.client_id ?? undefined);
 }

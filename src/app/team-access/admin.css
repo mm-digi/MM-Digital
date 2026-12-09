@@ -119,7 +119,15 @@
 .ax-day-name { font-weight: 800; text-transform: capitalize; }
 .ax-day-name small { display: block; color: var(--ax-faint); font-weight: 400; font-size: 13px; text-transform: none; }
 .ax-meet { display: flex; gap: 12px; align-items: center; padding: 6px 0; }
-.ax-time { font-variant-numeric: tabular-nums; color: var(--ax-pink); font-weight: 800; min-width: 52px; }
+.ax-faces { display: inline-flex; flex: none; }
+.ax-faces .ax-face + .ax-face { margin-left: -6px; }
+.ax-attend {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 999px;
+  border: 1px solid var(--ax-line); cursor: pointer; font-weight: 600;
+}
+.ax-attend input { accent-color: var(--ax-pink); }
+.ax-attend:has(input:checked) { border-color: var(--ax-pink); }
+.ax-time {font-variant-numeric: tabular-nums; color: var(--ax-pink); font-weight: 800; min-width: 52px; }
 
 /* Client cards ------------------------------------------------------------ */
 .ax-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }

@@ -13,6 +13,7 @@ export type BlogRow = {
   client: string;
   title: string;
   status: BlogStatus;
+  about: string;
   scheduled: string | null;
   published: string | null;
   url: string | null;
@@ -69,27 +70,106 @@ async function query(database: string, body: object) {
   return pages;
 }
 
-const STATUSES: BlogStatus[] = ["Not started", "Drafting", "Ready to publish", "Published"];
+export const BLOG_STATUSES: BlogStatus[] = ["Not started", "Drafting", "Ready to publish", "Published"];
+/** What the team calls each Notion status. */
+export const BLOG_LABEL: Record<BlogStatus, string> = {
+  "Not started": "Not started",
+  Drafting: "Drafting",
+  "Ready to publish": "Queued",
+  Published: "Published",
+};
+
+function toBlog(page: Page): BlogRow {
+  const p = page.properties;
+  const status = text(p["Status"]) as BlogStatus;
+  return {
+    id: page.id,
+    client: text(p["Client"]) || text(p["Blog title"]).replace(/\s*-\s*$/, ""),
+    // The tracker keeps "Client -" until a title is written.
+    title: text(p["Blog title"]).replace(/^[^-]*-\s*/, "").trim(),
+    status: BLOG_STATUSES.includes(status) ? status : "Not started",
+    about: text(p["About"]),
+    scheduled: text(p["Scheduled date"]) || null,
+    published: text(p["Published date"]) || null,
+    url: text(p["Blog URL"]) || null,
+    notionUrl: page.url,
+  };
+}
 
 export async function loadBlogs(): Promise<BlogRow[]> {
   const pages = await query(BLOG_TRACKER, {});
-  return pages
-    .map((page) => {
-      const p = page.properties;
-      const status = text(p["Status"]) as BlogStatus;
-      return {
-        id: page.id,
-        client: text(p["Client"]) || text(p["Blog title"]).replace(/\s*-\s*$/, ""),
-        // The tracker keeps "Client -" until a title is written.
-        title: text(p["Blog title"]).replace(/^[^-]*-\s*/, "").trim(),
-        status: STATUSES.includes(status) ? status : "Not started",
-        scheduled: text(p["Scheduled date"]) || null,
-        published: text(p["Published date"]) || null,
-        url: text(p["Blog URL"]) || null,
-        notionUrl: page.url,
-      };
-    })
-    .sort((a, b) => a.client.localeCompare(b.client, "en-GB"));
+  return pages.map(toBlog).sort((a, b) => a.client.localeCompare(b.client, "en-GB"));
+}
+
+/**
+ * One blog per client for the coming blog day. A client's row counts if it is
+ * scheduled or published that month; otherwise an undated, unpublished row is
+ * theirs to fill in. Clients with neither get an empty slot to start.
+ */
+export function blogsForMonth(rows: BlogRow[], blogDate: string) {
+  const month = blogDate.slice(0, 7);
+  const clients = [...new Set(rows.map((r) => r.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, "en-GB"));
+  return clients.map((client) => {
+    const mine = rows.filter((r) => r.client === client);
+    const row =
+      mine.find((r) => (r.scheduled ?? "").startsWith(month) || (r.published ?? "").startsWith(month)) ??
+      mine.find((r) => !r.scheduled && !r.published && r.status !== "Published");
+    return row ?? ({ id: "", client, title: "", status: "Not started", about: "", scheduled: null, published: null, url: null, notionUrl: "" } satisfies BlogRow);
+  });
+}
+
+async function notionWrite(path: string, method: "GET" | "PATCH" | "POST", body?: object) {
+  const token = process.env.NOTION_TOKEN?.trim();
+  if (!token) throw new Error("Notion isn’t connected here.");
+  const response = await fetch(`https://api.notion.com/v1${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Notion-Version": process.env.NOTION_VERSION?.trim() || "2022-06-28",
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  });
+  const data = (await response.json().catch(() => ({}))) as Page & { message?: string };
+  if (!response.ok) throw new Error(data.message || `Notion returned ${response.status}.`);
+  return data;
+}
+
+export async function loadBlog(id: string): Promise<BlogRow | null> {
+  const page = await notionWrite(`/pages/${id}`, "GET").catch(() => null);
+  if (!page || page.archived) return null;
+  return toBlog(page);
+}
+
+export type BlogInput = {
+  client: string;
+  title: string;
+  about: string;
+  status: BlogStatus;
+  scheduled: string | null;
+  published: string | null;
+  url: string | null;
+};
+
+/** Save a blog to the Notion tracker. Creates the row when there's no id yet. */
+export async function saveBlog(id: string | null, blog: BlogInput) {
+  const date = (value: string | null) => ({ date: value ? { start: value } : null });
+  const properties = {
+    "Blog title": { title: [{ text: { content: `${blog.client} - ${blog.title}`.slice(0, 2000) } }] },
+    About: { rich_text: blog.about ? [{ text: { content: blog.about.slice(0, 2000) } }] : [] },
+    Status: { status: { name: blog.status } },
+    "Scheduled date": date(blog.scheduled),
+    "Published date": date(blog.published),
+    "Blog URL": { url: blog.url },
+  };
+  if (id) return (await notionWrite(`/pages/${id}`, "PATCH", { properties })).id;
+  const created = await notionWrite("/pages", "POST", {
+    parent: { database_id: BLOG_TRACKER },
+    properties: { ...properties, Client: { select: { name: blog.client } } },
+  });
+  return created.id;
 }
 
 /** The next blog day (the 2nd), counting today if it is the 2nd. */

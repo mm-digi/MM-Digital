@@ -6,9 +6,9 @@ import { loadDashboard, type ClientSummary, type FollowUp, type UrgentRow } from
 import { STAFF, requireStaff } from "@/lib/admin/staff";
 import { syncMailboxes } from "@/lib/admin/sync";
 import { agoFromIso, blogMood, daysAgo, emptyLine, greeting, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
-import { nextBlogDay } from "@/lib/admin/notion-extra";
+import { BLOG_LABEL, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra";
 import type { TaskItem } from "@/pixel/types";
-import { addClient, addUrgent, disconnectGmail, importFromNotion, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
+import { addClient, addMeeting, addUrgent, deleteMeeting, disconnectGmail, importFromNotion, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
 import { ClientGrid, Submit, type ClientCard } from "./ui";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +27,19 @@ function Face({ slug, emoji }: { slug?: string | null; emoji?: string }) {
   if (emoji || !slug) return <span className="ax-face ax-face-emoji">{emoji || "👋"}</span>;
   return <span className={`ax-face ax-p-${slug}`}>{staffName(slug)[0]}</span>;
 }
+
+type Meet = {
+  key: string;
+  date: string;
+  time: string | null;
+  title: string;
+  with: string;
+  faces: string[];
+  href?: string | null;
+  ownId?: string;
+  where?: string;
+  notes?: string;
+};
 
 const quote = (subject: string) => (subject ? `“${subject.length > 60 ? `${subject.slice(0, 57)}…` : subject}”` : "an email");
 const whoAt = (c: ClientSummary) => (who(c) === c.name ? c.name : `${who(c)} at ${c.name}`);
@@ -137,9 +150,10 @@ export default async function TeamHQ({ searchParams }: Props) {
   ];
 
   const blogDay = nextBlogDay(data.today);
+  const blogs = blogsForMonth(data.blogs, blogDay.date);
   const blogsDone = (status: string) => status === "Ready to publish" || status === "Published";
-  const blogsLeft = data.blogs.filter((b) => !blogsDone(b.status));
-  if (data.blogs.length && blogsLeft.length && blogDay.days <= 5) {
+  const blogsLeft = blogs.filter((b) => !blogsDone(b.status));
+  if (blogs.length && blogsLeft.length && blogDay.days <= 5) {
     fires.unshift({
       key: "blogs",
       say: `${blogsLeft.length} ${blogsLeft.length === 1 ? "blog isn’t" : "blogs aren’t"} ready, and they go out ${whenDay(blogDay.date, data.today)}`,
@@ -150,9 +164,33 @@ export default async function TeamHQ({ searchParams }: Props) {
   }
 
   const weekEnd = new Date(Date.parse(`${data.today}T12:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10);
-  const meetingsThisWeek = data.meetings.filter((m) => m.date <= weekEnd);
-  const meetingDays = new Map<string, TaskItem[]>();
-  for (const m of data.meetings.slice(0, 30)) meetingDays.set(m.date, [...(meetingDays.get(m.date) ?? []), m]);
+  // Notion meetings and the team's own ones, side by side.
+  const clientName = new Map(data.clients.map((c) => [c.id, c.name]));
+  const allMeetings: Meet[] = [
+    ...data.meetings.map((m) => ({
+      key: m.id,
+      date: m.date,
+      time: m.time,
+      title: m.title,
+      with: m.project !== "General" ? m.project : "",
+      faces: m.assignee ? [m.assignee] : [],
+      href: m.notionUrl,
+    })),
+    ...data.teamMeetings.map((m) => ({
+      key: m.id,
+      date: m.meeting_date,
+      time: m.start_time,
+      title: m.title,
+      with: m.client_id ? clientName.get(m.client_id) ?? "" : "",
+      faces: m.attendees,
+      ownId: m.id,
+      where: m.location,
+      notes: m.notes,
+    })),
+  ].sort((a, b) => `${a.date}${a.time ?? ""}`.localeCompare(`${b.date}${b.time ?? ""}`));
+  const meetingsThisWeek = allMeetings.filter((m) => m.date <= weekEnd);
+  const meetingDays = new Map<string, Meet[]>();
+  for (const m of allMeetings.slice(0, 40)) meetingDays.set(m.date, [...(meetingDays.get(m.date) ?? []), m]);
   const overdueByPerson = new Map<string, TaskItem[]>();
   for (const t of data.overdue) overdueByPerson.set(t.assigneeName, [...(overdueByPerson.get(t.assigneeName) ?? []), t]);
 
@@ -352,29 +390,33 @@ export default async function TeamHQ({ searchParams }: Props) {
         </section>
       </div>
 
-      {data.blogs.length > 0 && (
+      {blogs.length > 0 && (
         <section id="blogs" className="ax-card ax-section" style={{ marginTop: 18 }}>
           <div className="ax-head">
             <h2>📝 {blogDay.month} blogs</h2>
             <p>
               Go out {whenDay(blogDay.date, data.today).replace(/^on /, "on ")} ·{" "}
               {blogDay.days === 0 ? "today!" : `${blogDay.days} day${blogDay.days === 1 ? "" : "s"} to go`} ·{" "}
-              {data.blogs.length - blogsLeft.length} of {data.blogs.length} ready
+              {blogs.length - blogsLeft.length} of {blogs.length} queued or live
             </p>
           </div>
           <div className="ax-blog-bar" aria-hidden>
-            <span style={{ width: `${Math.round(((data.blogs.length - blogsLeft.length) / data.blogs.length) * 100)}%` }} />
+            <span style={{ width: `${Math.round(((blogs.length - blogsLeft.length) / blogs.length) * 100)}%` }} />
           </div>
           <p className="ax-joke" style={{ margin: "8px 0 14px" }}>{blogMood(blogDay.days, blogsLeft.length)}</p>
           <div className="ax-blogs">
-            {data.blogs.map((b) => {
+            {blogs.map((b) => {
               const kind = b.status === "Published" ? "ok" : b.status === "Ready to publish" ? "quiet" : b.status === "Drafting" ? "wait" : blogDay.days <= 5 ? "late" : "none";
               return (
-                <a key={b.id} className="ax-blog" href={b.notionUrl} target="_blank" rel="noreferrer">
+                <Link
+                  key={b.client}
+                  className="ax-blog"
+                  href={b.id ? `/team-access/blogs/${b.id}/` : `/team-access/blogs/new/?client=${encodeURIComponent(b.client)}`}
+                >
                   <b>{b.client}</b>
                   <span className="ax-why" style={{ marginTop: 0 }}>{b.title || "No title yet"}</span>
-                  <span className={`ax-pill ${kind}`}>{b.status === "Ready to publish" ? "Ready" : b.status}</span>
-                </a>
+                  <span className={`ax-pill ${kind}`}>{BLOG_LABEL[b.status]}</span>
+                </Link>
               );
             })}
           </div>
@@ -385,7 +427,7 @@ export default async function TeamHQ({ searchParams }: Props) {
         <section id="meetings" className="ax-card ax-section" style={{ marginTop: 0 }}>
           <div className="ax-head">
             <h2>Meetings</h2>
-            <p>{data.notion.live ? "From your Notion trackers" : "Notion isn’t connected here"}</p>
+            <p>Ours, plus any from Notion</p>
           </div>
           {meetingDays.size === 0 ? (
             <div className="ax-empty">
@@ -401,20 +443,93 @@ export default async function TeamHQ({ searchParams }: Props) {
                     <small>{new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`))}</small>
                   </div>
                   <div>
-                    {list.map((m) => (
-                      <a key={m.id} className="ax-meet" href={m.notionUrl ?? "#"} target={m.notionUrl ? "_blank" : undefined} rel="noreferrer">
-                        <span className="ax-time">{m.time ?? "All day"}</span>
-                        {m.assignee && <span className={`ax-face ax-face-sm ax-p-${m.assignee}`}>{m.assigneeName[0]}</span>}
-                        <span>
-                          <b>{m.title}</b>
-                          {m.project !== "General" && <span className="ax-why" style={{ display: "inline", marginLeft: 6 }}>with {m.project}</span>}
-                        </span>
-                      </a>
-                    ))}
+                    {list.map((m) => {
+                      const body = (
+                        <>
+                          <span className="ax-time">{m.time ?? "All day"}</span>
+                          {m.faces.length > 0 && (
+                            <span className="ax-faces" title={m.faces.map((f) => staffName(f)).join(", ")}>
+                              {m.faces.map((f) => (
+                                <span key={f} className={`ax-face ax-face-sm ax-p-${f}`}>{staffName(f)[0]}</span>
+                              ))}
+                            </span>
+                          )}
+                          <span>
+                            <b>{m.title}</b>
+                            {m.with && <span className="ax-why" style={{ display: "inline", marginLeft: 6 }}>with {m.with}</span>}
+                            {m.where && <span className="ax-why" style={{ display: "block", marginTop: 2 }}>📍 {m.where}</span>}
+                            {m.notes && <span className="ax-why" style={{ display: "block", marginTop: 2 }}>{m.notes}</span>}
+                          </span>
+                        </>
+                      );
+                      if (!m.ownId) {
+                        return m.href ? (
+                          <a key={m.key} className="ax-meet" href={m.href} target="_blank" rel="noreferrer">{body}</a>
+                        ) : (
+                          <div key={m.key} className="ax-meet">{body}</div>
+                        );
+                      }
+                      return (
+                        <div key={m.key} className="ax-meet">
+                          {body}
+                          <form action={deleteMeeting} style={{ marginLeft: "auto" }}>
+                            <input type="hidden" name="id" value={m.ownId} />
+                            <Submit className="ax-btn ax-btn-sm" busy="…">Remove</Submit>
+                          </form>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               ))}
             </div>
+          )}
+          {data.teamMeetingsReady ? (
+            <details style={{ marginTop: 14 }}>
+              <summary className="ax-btn ax-btn-sm">＋ Add a meeting</summary>
+              <form action={addMeeting} className="ax-form" style={{ marginTop: 14 }}>
+                <input className="ax-input" name="title" required maxLength={200} placeholder="What’s it for? e.g. Website kick-off" />
+                <div className="ax-form-2">
+                  <label className="ax-label">
+                    Day
+                    <input className="ax-input" type="date" name="meeting_date" required defaultValue={data.today} />
+                  </label>
+                  <label className="ax-label">
+                    Time <small>leave empty for all day</small>
+                    <input className="ax-input" type="time" name="start_time" />
+                  </label>
+                  <label className="ax-label">
+                    Client <small>(optional)</small>
+                    <select className="ax-select" name="client_id" defaultValue="">
+                      <option value="">No client / internal</option>
+                      {data.clients.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="ax-label">
+                    Where <small>(optional)</small>
+                    <input className="ax-input" name="location" maxLength={300} placeholder="Office, Zoom link, their place…" />
+                  </label>
+                </div>
+                <fieldset className="ax-label" style={{ border: 0, padding: 0, margin: 0 }}>
+                  Who’s going?
+                  <div className="ax-row" style={{ marginTop: 6, flexWrap: "wrap" }}>
+                    {STAFF.map((s) => (
+                      <label key={s.slug} className="ax-attend">
+                        <input type="checkbox" name="attendees" value={s.slug} defaultChecked={s.slug === me} />
+                        <span className={`ax-face ax-face-sm ax-p-${s.slug}`}>{s.name[0]}</span>
+                        {s.name}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <textarea className="ax-textarea" name="notes" maxLength={2000} placeholder="Notes (optional)" style={{ minHeight: 60 }} />
+                <div><Submit className="ax-btn ax-btn-pink" busy="Booking…">📅 Add meeting</Submit></div>
+              </form>
+            </details>
+          ) : (
+            <p className="ax-joke" style={{ marginTop: 12 }}>Adding your own meetings needs a one-off database setup first.</p>
           )}
           {data.notion.message && <p className="ax-joke" style={{ marginTop: 12 }}>{data.notion.message}</p>}
         </section>
