@@ -4,13 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isStaffSlug, requireStaff } from "@/lib/admin/staff";
+import { STAFF, isStaffSlug, requireStaff } from "@/lib/admin/staff";
 import { lookBackAgain, normaliseMatch, syncMailboxes } from "@/lib/admin/sync";
 import { forgetNotionFeed, londonToday } from "@/lib/admin/data";
 import { canEditClientLights, isClientLight } from "@/lib/client-health";
 import { DASHBOARD_SLUGS } from "@/lib/clients";
 import { withPixel } from "@/pixel/lib/db";
 import { saveClientLight, saveLightNote } from "@/pixel/lib/lights";
+import { logDisaster, saveSpin, savedSpins, type Spin } from "@/pixel/lib/team-fun";
 import { importNotionClients } from "@/lib/admin/notion-import";
 import { BLOG_STATUSES, setBlogStatus, type BlogStatus } from "@/lib/admin/notion-extra";
 
@@ -318,4 +319,41 @@ export async function setClientLight(form: FormData) {
   );
   forgetNotionFeed();
   refresh();
+}
+
+/** Reset "days since our last disaster". Saying what happened is compulsory. */
+export async function resetDisasters(form: FormData) {
+  const session = await requireStaff();
+  const what = text(form, "what", 240);
+  if (what.length < 3) throw new Error("Tell us what happened first.");
+  await withPixel(async () => logDisaster(what, session.staff ?? "someone"), { persist: true });
+  forgetNotionFeed();
+  refresh();
+}
+
+/** Spin the Wheel of Responsibility. One spin per task; the server picks, so nobody can re-roll. */
+export async function spinWheel(task: string): Promise<Spin | { error: string }> {
+  const session = await requireStaff();
+  const clean = task.trim().slice(0, 140);
+  if (clean.length < 3) return { error: "What’s the annoying task?" };
+  const spin: Spin = {
+    id: crypto.randomUUID(),
+    at: new Date().toISOString(),
+    task: clean,
+    by: session.staff ?? "someone",
+    who: STAFF[Math.floor(Math.random() * STAFF.length)].slug,
+  };
+  const saved = await withPixel(
+    async () => {
+      // Same task already spun? That result stands.
+      const already = savedSpins().find((s) => s.task.toLowerCase() === clean.toLowerCase());
+      if (already) return already;
+      saveSpin(spin);
+      return spin;
+    },
+    { persist: true },
+  );
+  forgetNotionFeed();
+  refresh();
+  return saved;
 }

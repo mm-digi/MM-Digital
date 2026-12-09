@@ -18,6 +18,7 @@ import { agoFromIso, daysAgo, quietJoke, staffName, waitingJoke, whenDay, who } 
 import { addBrandItem, addUrgent, chaseNotNeeded, deleteBrandItem, markCheckedIn, resolveUrgent, setClientLight, snoozeClient, updateClient } from "../../actions";
 import { Submit } from "../../ui";
 import { BrandUpload } from "./brand-upload";
+import { ExcuseGenerator } from "../../excuse";
 
 export const dynamic = "force-dynamic";
 
@@ -222,6 +223,7 @@ export default async function ClientPage({ params }: Props) {
             </select>
             <Submit busy="Snoozing…">😴 Snooze</Submit>
           </form>
+          {follow && <ExcuseGenerator name={person.split(" ")[0] || "there"} seed={client.name.length} />}
         </div>
         )}
       </div>
@@ -481,7 +483,7 @@ export default async function ClientPage({ params }: Props) {
             </div>
             <label className="ax-label">
               Their email domains and addresses
-              <small>How we spot their emails. Use the domain for company email (auricperformance.co.uk), and full addresses for Gmail, Hotmail and so on.</small>
+              <small>How we spot their emails. Use the domain for company email (auricperformance.co.uk), and full addresses for Gmail, Hotmail and so on. Put <b>to:</b> in front of one we only send to, like a brand inbox that only sends newsletters (to:lostinhound.co.uk).</small>
               <input className="ax-input" name="email_match" defaultValue={client.email_match.join(", ")} placeholder="theirbusiness.co.uk, owner@gmail.com" />
             </label>
             <label className="ax-label">

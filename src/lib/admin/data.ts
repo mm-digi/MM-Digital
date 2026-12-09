@@ -3,6 +3,7 @@ import { clientLight, type ClientLight } from "@/lib/client-health";
 import { withPixel } from "@/pixel/lib/db";
 import { loadNotion } from "@/pixel/lib/notion";
 import { savedClientLights, savedLightNotes } from "@/pixel/lib/lights";
+import { savedDisasters, savedSpins, type DisasterLog, type Spin } from "@/pixel/lib/team-fun";
 import type { TaskItem } from "@/pixel/types";
 import { loadBlogs, type BlogRow } from "@/lib/admin/notion-extra";
 
@@ -110,7 +111,13 @@ export function taskIsFor(task: TaskItem, client: Pick<AdminClient, "name" | "no
     .some((project) => project.length >= 3 && names.some((name) => project === name || project.includes(name) || name.includes(project)));
 }
 
-type Feed = { feed: NotionFeed; lights: Record<string, ClientLight>; lightNotes: Record<string, string> };
+type Feed = {
+  feed: NotionFeed;
+  lights: Record<string, ClientLight>;
+  lightNotes: Record<string, string>;
+  disasters: DisasterLog;
+  spins: Spin[];
+};
 
 // Opening the Pixel office store takes a few seconds, so keep the answer briefly.
 // Every click on the admin re-renders the page, and they shouldn't all wait for it.
@@ -147,6 +154,8 @@ async function readTrackers(today: string): Promise<Feed> {
       const notion = await loadNotion(today);
       const lights = savedClientLights();
       const lightNotes = savedLightNotes();
+      const disasters = savedDisasters();
+      const spins = savedSpins();
       const byPage = new Map<string, TaskItem>();
       for (const task of notion.tasks ?? []) {
         const key = task.id.split(":").slice(0, 2).join(":");
@@ -159,6 +168,8 @@ async function readTrackers(today: string): Promise<Feed> {
         feed: { tasks: notion.tasks ? [...byPage.values()] : [], blogs: [], message: notion.stateMessage, live: notion.mode !== "demo" },
         lights,
         lightNotes,
+        disasters,
+        spins,
       };
     });
   } catch (error) {
@@ -166,6 +177,8 @@ async function readTrackers(today: string): Promise<Feed> {
       feed: { tasks: [], blogs: [], message: error instanceof Error ? error.message : "Notion could not be loaded.", live: false },
       lights: {},
       lightNotes: {},
+      disasters: { last: null, history: [], recordDays: 0 },
+      spins: [],
     };
   }
 }
@@ -254,6 +267,8 @@ export async function loadDashboard() {
     mailboxes: (mailboxResult.data ?? []) as MailboxRow[],
     notion: notion.feed,
     blogs: notion.feed.blogs,
+    disasters: notion.disasters,
+    spins: notion.spins,
     teamMeetings,
     /** False until migration 006 has been run in Supabase. */
     teamMeetingsReady: !teamMeetingsResult.error,

@@ -10,24 +10,35 @@ type Matcher = { id: string; match: string[]; name?: string; notion_name?: strin
 type Mailbox = { staff_slug: string; email: string; refresh_token_enc: string; synced_through: string | null; last_synced_at: string | null };
 
 /** An entry is either a domain (theirbusiness.co.uk) or a full address (name@gmail.com). */
+/**
+ * Addresses and domains that identify a client. "to:" in front means we only
+ * ever send there: mail *from* it (the brand's own newsletters) isn't the
+ * client talking to us, so it never counts as a reply.
+ */
 export function normaliseMatch(raw: string) {
   return raw
     .split(/[\s,;]+/)
-    .map((entry) =>
-      entry
-        .trim()
-        .toLowerCase()
+    .map((entry) => {
+      const e = entry.trim().toLowerCase();
+      const sendOnly = e.startsWith("to:");
+      const bare = e
+        .replace(/^to:/, "")
         .replace(/^https?:\/\//, "")
         .replace(/^www\./, "")
         .replace(/^@/, "")
-        .replace(/\/.*$/, ""),
-    )
-    .filter((entry) => /^([\w.+'-]+@)?[\w-]+(\.[\w-]+)+$/.test(entry))
+        .replace(/\/.*$/, "");
+      return sendOnly ? `to:${bare}` : bare;
+    })
+    .filter((entry) => /^(to:)?([\w.+'-]+@)?[\w-]+(\.[\w-]+)+$/.test(entry))
     .filter((entry, i, all) => all.indexOf(entry) === i)
     .slice(0, 20);
 }
 
+const bare = (entry: string) => entry.replace(/^to:/, "");
+const sendOnly = (entry: string) => entry.startsWith("to:");
+
 function matches(address: string, entry: string) {
+  entry = bare(entry);
   if (entry.includes("@")) return address === entry;
   return address.endsWith(`@${entry}`) || address.endsWith(`.${entry}`);
 }
@@ -45,7 +56,7 @@ const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 /** Words that point at this client in a subject line: its names and its email domains. */
 function hintsFor(client: Matcher) {
   const names = [client.name ?? "", (client.name ?? "").replace(/^(my|the)\s+/i, ""), client.notion_name ?? ""];
-  const domains = client.match.filter((e) => !e.includes("@")).map((e) => e.split(".")[0]);
+  const domains = client.match.map(bare).filter((e) => !e.includes("@")).map((e) => e.split(".")[0]);
   return [...names, ...domains].map(squash).filter((h) => h.length >= 4);
 }
 
@@ -56,11 +67,14 @@ function hintsFor(client: Matcher) {
  * 2. otherwise the shared client whose name or domain is in the subject;
  * 3. otherwise the first of them, by name, so it's at least the same every time.
  */
-export function clientFor(addresses: string[], clients: Matcher[], subject = "") {
+export function clientFor(addresses: string[], clients: Matcher[], subject = "", incoming = false) {
   const owners = new Map<string, number>();
-  for (const c of clients) for (const e of new Set(c.match)) owners.set(e, (owners.get(e) ?? 0) + 1);
+  for (const c of clients) for (const e of new Set(c.match.map(bare))) owners.set(e, (owners.get(e) ?? 0) + 1);
   const hits = clients
-    .map((c) => ({ c, entries: c.match.filter((e) => addresses.some((a) => matches(a, e))) }))
+    .map((c) => ({
+      c,
+      entries: c.match.filter((e) => !(incoming && sendOnly(e)) && addresses.some((a) => matches(a, e))).map(bare),
+    }))
     .filter((h) => h.entries.length);
   if (!hits.length) return null;
   if (hits.length === 1) return hits[0].c.id;
@@ -76,7 +90,9 @@ function queries(clients: Matcher[], afterSeconds: number) {
   const entries = [...new Set(clients.flatMap((c) => c.match))];
   const groups: string[] = [];
   for (let i = 0; i < entries.length; i += 12) {
-    const terms = entries.slice(i, i + 12).flatMap((e) => [`from:${e}`, `to:${e}`, `cc:${e}`]);
+    const terms = entries
+      .slice(i, i + 12)
+      .flatMap((e) => (sendOnly(e) ? [`to:${bare(e)}`, `cc:${bare(e)}`] : [`from:${e}`, `to:${e}`, `cc:${e}`]));
     groups.push(`after:${afterSeconds} -in:spam -in:trash -in:drafts {${terms.join(" ")}}`);
   }
   return groups;
@@ -130,9 +146,10 @@ export async function syncMailbox(mailbox: Mailbox): Promise<SyncResult> {
     for (const message of messages) {
       if (!message || message.labelIds?.some((l) => l === "DRAFT" || l === "SPAM" || l === "TRASH")) continue;
       const h = headersOf(message);
-      if (isAutomated(h.from, h.subject)) continue;
+      // Robots and newsletters aren't conversations, so they never count as a reply.
+      if (h.bulk || isAutomated(h.from, h.subject)) continue;
       const out = h.from === mailbox.email.toLowerCase() || h.from.endsWith(OUR_DOMAIN);
-      const clientId = clientFor(out ? h.to : [h.from], clients, `${h.subject} ${h.snippet}`);
+      const clientId = clientFor(out ? h.to : [h.from], clients, `${h.subject} ${h.snippet}`, !out);
       if (!clientId) continue;
       rows.push({
         id: `${mailbox.staff_slug}:${message.id}`,

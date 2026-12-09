@@ -5,12 +5,15 @@ import { CLIENT_DASHBOARDS } from "@/lib/clients";
 import { loadDashboard, type ClientSummary, type FollowUp, type UrgentRow } from "@/lib/admin/data";
 import { STAFF, requireStaff } from "@/lib/admin/staff";
 import { syncMailboxes } from "@/lib/admin/sync";
-import { agoFromIso, blogMood, daysAgo, emptyLine, greeting, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
+import { agoFromIso, blogMood, daysAgo, emptyLine, ghostTitle, greeting, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
 import { BLOG_LABEL, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra";
 import type { TaskItem } from "@/pixel/types";
 import { addClient, addMeeting, addUrgent, chaseNotNeeded, deleteMeeting, disconnectGmail, setBlogStatusForm, importFromNotion, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
 import { ClientGrid, Submit, type ClientCard } from "./ui";
 import { TeamCat, type CatLine } from "./cat";
+import { GhostBoard, type Ghost, type Returned } from "./ghosts";
+import { ExcuseGenerator } from "./excuse";
+import { DisasterCounter, WheelOfResponsibility } from "./fun";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -45,7 +48,7 @@ type Meet = {
 /** Meetings that happen every week, shown for the next few weeks. */
 const STANDING = [{ key: "team-weekly", weekday: 1, time: "09:00", title: "Weekly team meeting", faces: STAFF.map((s) => s.slug as string) }];
 
-function standingMeetings(today: string, weeks = 3): Meet[] {
+function standingMeetings(today: string, weeks = 2): Meet[] {
   const start = new Date(`${today}T12:00:00Z`);
   return STANDING.flatMap((m) => {
     const first = new Date(start.getTime() + (((m.weekday - start.getUTCDay() + 7) % 7) * 86400_000));
@@ -114,10 +117,36 @@ function NudgeItem({ c }: { c: ClientSummary }) {
             <input type="hidden" name="days" value="7" />
             <Submit className="ax-btn ax-btn-sm" busy="Snoozing…">😴 Snooze a week</Submit>
           </form>
+          <ExcuseGenerator name={who(c).split(" ")[0] || "there"} seed={c.name.length} />
         </div>
       </div>
     </div>
   );
+}
+
+/** Whole days since the last logged disaster, or null if there's never been one. */
+function daysSinceDisaster(at: string | undefined, now = Date.now()) {
+  return at ? Math.max(0, Math.floor((now - Date.parse(at)) / 86_400_000)) : null;
+}
+
+/** The Hall of Silence: we emailed last and they haven't replied, longest first. */
+function hallOfSilence(clients: ClientSummary[], now = Date.now()) {
+  const DAY_MS = 86400_000;
+  const ghosts: Ghost[] = clients
+    .filter((c) => (c.status === "active" || c.status === "lead") && c.lastOut && !(c.lastIn && c.lastIn.sent_at > c.lastOut.sent_at))
+    .filter((c) => !(c.chase_cleared_at && c.chase_cleared_at >= c.lastOut!.sent_at))
+    .map((c) => {
+      const days = Math.floor((now - Date.parse(c.lastOut!.sent_at)) / DAY_MS);
+      return { id: c.id, name: c.name, who: who(c), days, subject: c.lastOut!.subject, title: ghostTitle(days, c.id) };
+    })
+    .filter((g) => g.days >= 7)
+    .sort((a, b) => b.days - a.days)
+    .slice(0, 5);
+  // Anyone who replied in the last 3 days. The board celebrates them if they were on it last time.
+  const returned: Returned[] = clients
+    .filter((c) => c.lastIn && now - Date.parse(c.lastIn.sent_at) < 3 * DAY_MS)
+    .map((c) => ({ id: c.id, name: c.name, who: who(c) }));
+  return { ghosts, returned };
 }
 
 function cardFor(c: ClientSummary, me: string | null, today: string): ClientCard {
@@ -231,7 +260,9 @@ export default async function TeamHQ({ searchParams }: Props) {
   ].sort((a, b) => `${a.date}${a.time ?? ""}`.localeCompare(`${b.date}${b.time ?? ""}`));
   const meetingsThisWeek = allMeetings.filter((m) => m.date <= weekEnd);
   const meetingDays = new Map<string, Meet[]>();
-  for (const m of allMeetings.slice(0, 40)) meetingDays.set(m.date, [...(meetingDays.get(m.date) ?? []), m]);
+  // The weekly team meeting gets one compact line of its own instead of a row every Monday.
+  const nextStanding = standingMeetings(data.today, 1)[0];
+  for (const m of allMeetings.filter((m) => !m.key.startsWith("team-weekly")).slice(0, 40)) meetingDays.set(m.date, [...(meetingDays.get(m.date) ?? []), m]);
   const overdueByPerson = new Map<string, TaskItem[]>();
   for (const t of data.overdue) overdueByPerson.set(t.assigneeName, [...(overdueByPerson.get(t.assigneeName) ?? []), t]);
 
@@ -261,6 +292,8 @@ export default async function TeamHQ({ searchParams }: Props) {
     return items;
   };
   const people = [...STAFF].sort((a, b) => (a.slug === me ? -1 : b.slug === me ? 1 : 0)).map((s) => ({ ...s, items: todayFor(s.slug) }));
+
+  const { ghosts, returned } = hallOfSilence(data.clients);
 
   const summary = [
     nudges.length ? `${nudges.length} ${nudges.length === 1 ? "person" : "people"} to nudge` : "",
@@ -393,6 +426,11 @@ export default async function TeamHQ({ searchParams }: Props) {
           </div>
         ))}
       </section>
+
+      <div className="ax-fun">
+        <DisasterCounter log={data.disasters} days={daysSinceDisaster(data.disasters.last?.at)} />
+        <WheelOfResponsibility spins={data.spins} />
+      </div>
 
       <div className="ax-layout">
         <div className="ax-main">
@@ -556,11 +594,28 @@ export default async function TeamHQ({ searchParams }: Props) {
             </div>
           </section>
 
+          <GhostBoard ghosts={ghosts} returned={returned} />
+
           <section id="meetings" className="ax-card ax-section">
             <div className="ax-head">
               <h2>Meetings</h2>
               <p>Booked here in Team HQ</p>
             </div>
+            {nextStanding && (
+              <div className="ax-standing">
+                <span className="ax-faces" title={nextStanding.faces.map((f) => staffName(f)).join(", ")}>
+                  {nextStanding.faces.map((f) => (
+                    <span key={f} className={`ax-face ax-face-sm ax-p-${f}`}>{staffName(f)[0]}</span>
+                  ))}
+                </span>
+                <span>
+                  <b>🔁 Weekly team meeting</b>
+                  <span className="ax-why">
+                    Mondays at {nextStanding.time} · next {whenDay(nextStanding.date, data.today).replace(/^on /, "")}
+                  </span>
+                </span>
+              </div>
+            )}
             {meetingDays.size === 0 ? (
               <div className="ax-empty">
                 <span>🌴</span>

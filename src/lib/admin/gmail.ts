@@ -169,7 +169,7 @@ export class GmailClient {
 
   message(id: string) {
     return this.get<GmailMessage>(
-      `${API}/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject`,
+      `${API}/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=List-Unsubscribe&metadataHeaders=List-Id&metadataHeaders=Precedence`,
     );
   }
 
@@ -202,6 +202,9 @@ export function addresses(raw: string) {
   return [...raw.matchAll(/[\w.+'-]+@[\w-]+(?:\.[\w-]+)+/g)].map((m) => m[0].toLowerCase());
 }
 
+const INVISIBLE = [0x034f, 0x200c, 0x200b, 0x00ad, 0x2007].map((c) => String.fromCharCode(c)).join("");
+const PREVIEW_PADDING = new RegExp(`(?:[${INVISIBLE}]\s*){6,}`);
+
 export function headersOf(message: GmailMessage) {
   const get = (name: string) => message.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ?? "";
   return {
@@ -210,6 +213,15 @@ export function headersOf(message: GmailMessage) {
     subject: clean(get("subject"), 200),
     snippet: clean(decodeEntities(message.snippet ?? ""), 240),
     sentAt: new Date(Number(message.internalDate) || Date.now()).toISOString(),
+    /** Mailing-list mail: newsletters and marketing blasts carry these headers. */
+    bulk:
+      Boolean(get("list-unsubscribe") || get("list-id")) ||
+      /^(bulk|list|junk)$/i.test(get("precedence").trim()) ||
+      Boolean(message.labelIds?.includes("CATEGORY_PROMOTIONS")) ||
+      // Marketing emails pad their preview line with invisible characters
+      // (combining grapheme joiner, zero-width spaces, soft hyphens).
+      PREVIEW_PADDING.test(message.snippet ?? "") ||
+      /^\[test\]/i.test(get("subject").trim()),
   };
 }
 
