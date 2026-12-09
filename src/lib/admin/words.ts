@@ -97,3 +97,13 @@ export function blogMood(days: number, notReady: number) {
   if (days <= 14) return "Time to get drafting. Future you says thanks.";
   return "Plenty of time. (Famous last words.)";
 }
+
+/** A dramatic title for a client who hasn't replied, worse the longer it's been. */
+export function ghostTitle(days: number, seed: string) {
+  if (days >= 60) return pick(seed, ["Presumed living in a lighthouse", "Legally a myth now", "Last seen boarding a ferry"]);
+  if (days >= 45) return pick(seed, ["Entered witness protection", "Faked their own inbox", "Joined a monastery, probably"]);
+  if (days >= 30) return pick(seed, ["Phone in a drawer, drawer in the sea", "Replying by carrier snail", "Out of office since autumn"]);
+  if (days >= 21) return pick(seed, ["Still drafting it in their head", "Typing… (for three weeks)", "Waiting for Mercury to leave retrograde"]);
+  if (days >= 14) return pick(seed, ["Left us on read, emotionally", "Saving it for a special occasion", "Thinking about it in the bath"]);
+  return pick(seed, ["Fashionably late", "Probably just busy", "Warming up their fingers"]);
+}
