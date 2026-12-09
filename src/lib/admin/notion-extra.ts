@@ -1,10 +1,7 @@
-import type { TaskItem } from "@/pixel/types";
-
 // Two more Notion databases under MM DIGITAL HQ: the Monthly Blog Tracker
 // (blogs go out on the 2nd of every month) and Client Meeting Notes.
 
 const BLOG_TRACKER = process.env.NOTION_BLOG_TRACKER_ID?.trim() || "3f825a60-b082-809b-a0de-d19b43a19e71";
-const MEETING_NOTES = process.env.NOTION_MEETING_NOTES_ID?.trim() || "edd8e272-be05-4d0b-af22-73ffc0b7f188";
 export const BLOG_DAY = 2;
 
 export type BlogStatus = "Not started" | "Drafting" | "Ready to publish" | "Published";
@@ -164,46 +161,4 @@ export function nextBlogDay(today: string) {
   const days = Math.round((date.getTime() - Date.parse(`${today}T00:00:00Z`)) / 86400_000);
   const month = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(date);
   return { date: key, days, month };
-}
-
-const STAFF_BY_NAME: Record<string, TaskItem["assignee"]> = { max: "max", tash: "tash", mariette: "mariette", natasha: "natasha" };
-
-/** Meetings from Client Meeting Notes, as meeting cards (last 90 days and everything ahead). */
-export async function loadMeetingNotes(today: string): Promise<TaskItem[]> {
-  const since = new Date(Date.parse(`${today}T12:00:00Z`) - 90 * 86400_000).toISOString().slice(0, 10);
-  const pages = await query(MEETING_NOTES, { filter: { property: "Date", date: { on_or_after: since } } });
-  return pages.flatMap((page) => {
-    const p = page.properties;
-    const start = text(p["Date"]);
-    if (!start) return [];
-    const date = start.slice(0, 10);
-    const time = start.length > 10 ? new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }).format(new Date(start)) : null;
-    const attendees = text(p["Attendees"]);
-    const first = attendees.split(",")[0]?.trim().toLowerCase() ?? "";
-    const type = text(p["Type"]);
-    const title = text(p["Meeting"]) || [text(p["Client"]), type].filter(Boolean).join(" ") || "Client meeting";
-    const done = date < today;
-    return [
-      {
-        id: `meeting:${page.id}`,
-        title,
-        detail: type,
-        project: text(p["Client"]) || "General",
-        assignee: STAFF_BY_NAME[first] ?? null,
-        assigneeName: attendees || "Unassigned",
-        priority: "normal",
-        status: done ? "done" : "todo",
-        kind: "meeting",
-        xp: 0,
-        source: "notion",
-        date,
-        time,
-        dueLabel: "",
-        notionUrl: page.url,
-        localPreview: false,
-        overdue: false,
-        today: date === today,
-      } satisfies TaskItem,
-    ];
-  });
 }

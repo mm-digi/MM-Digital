@@ -16,6 +16,8 @@ export type ClientCard = {
   id: string;
   name: string;
   light: "green" | "amber" | "red" | null;
+  /** Why the Pixel light is that colour, if someone said. */
+  lightNote: string;
   owner: string | null;
   ownerName: string;
   mine: boolean;
@@ -29,11 +31,14 @@ export type ClientCard = {
 const FILTERS = [
   { id: "all", label: "Everyone" },
   { id: "nudge", label: "Needs a nudge" },
+  { id: "lights", label: "🟠 Amber & red" },
   { id: "untracked", label: "No email set up" },
   { id: "paused", label: "Paused & former" },
 ] as const;
 
 const CLIENTS_SHOWN = 12;
+const RANK = { red: 0, amber: 1, green: 2 } as const;
+const LIGHT_LABEL = { green: "Good", amber: "Needs work", red: "Thinking of leaving" } as const;
 
 export function ClientGrid({ clients }: { clients: ClientCard[] }) {
   const [query, setQuery] = useState("");
@@ -41,17 +46,21 @@ export function ClientGrid({ clients }: { clients: ClientCard[] }) {
   const [all, setAll] = useState(false);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return clients.filter((c) => {
+    return clients
+      .filter((c) => {
       if (q && !c.name.toLowerCase().includes(q)) return false;
       const inactive = c.status === "paused" || c.status === "former";
       if (filter === "paused") return inactive;
       if (inactive && filter !== "all") return false;
       if (filter === "nudge") return c.pill.kind === "late" || c.pill.kind === "wait" || c.pill.kind === "quiet";
+      if (filter === "lights") return c.light === "amber" || c.light === "red";
       if (filter === "untracked") return c.pill.kind === "none";
       return true;
-    });
+      })
+      .sort((a, b) => RANK[a.light ?? "green"] - RANK[b.light ?? "green"]);
   }, [clients, query, filter]);
   // A dozen at a time, unless someone is searching or filtering.
+  // Red and amber clients come first, so they're never hidden behind "Show all".
   const browsing = !query.trim() && filter === "all" && !all;
   const visible = browsing ? shown.slice(0, CLIENTS_SHOWN) : shown;
 
@@ -71,8 +80,14 @@ export function ClientGrid({ clients }: { clients: ClientCard[] }) {
             <a key={c.id} href={`/team-access/clients/${c.id}/`} className="ax-client">
               <span className="ax-client-name">
                 <span>{c.name}</span>
-                {c.light && <span className={`ax-dot ${c.light}`} title={`Pixel light: ${c.light}`} />}
+                {c.light && <span className={`ax-dot ${c.light}`} title={`Pixel light: ${LIGHT_LABEL[c.light]}`} />}
               </span>
+              {c.light && c.light !== "green" && (
+                <p className={`ax-client-light ${c.light}`}>
+                  <b>{LIGHT_LABEL[c.light]}</b>
+                  {c.lightNote ? `: ${c.lightNote}` : ""}
+                </p>
+              )}
               <span>
                 <p>{c.sent}</p>
                 {c.reply && <p>{c.reply}</p>}

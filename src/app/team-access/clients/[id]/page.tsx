@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getDashboard } from "@/lib/clients";
-import { clientLight, CLIENT_LIGHT_LABEL } from "@/lib/client-health";
+import { canEditClientLights, clientLight, CLIENT_LIGHT_LABEL } from "@/lib/client-health";
 import {
   followUpFor,
   loadNotionFeed,
@@ -15,7 +15,7 @@ import {
 } from "@/lib/admin/data";
 import { STAFF, requireStaff } from "@/lib/admin/staff";
 import { agoFromIso, daysAgo, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
-import { addBrandItem, addUrgent, chaseNotNeeded, deleteBrandItem, markCheckedIn, resolveUrgent, snoozeClient, updateClient } from "../../actions";
+import { addBrandItem, addUrgent, chaseNotNeeded, deleteBrandItem, markCheckedIn, resolveUrgent, setClientLight, snoozeClient, updateClient } from "../../actions";
 import { Submit } from "../../ui";
 import { BrandUpload } from "./brand-upload";
 
@@ -82,6 +82,8 @@ export default async function ClientPage({ params }: Props) {
   const follow = followUpFor(client, lastOut, lastIn, today);
   const dashboard = client.dashboard_slug ? getDashboard(client.dashboard_slug) : undefined;
   const light = client.dashboard_slug ? clientLight(client.dashboard_slug, notion.lights) : null;
+  const lightNote = client.dashboard_slug ? notion.lightNotes[client.dashboard_slug] ?? "" : "";
+  const canLight = Boolean(session.staff && canEditClientLights(session.staff));
 
   const tasks = notion.feed.tasks.filter((t) => t.status !== "done" && taskIsFor(t, client));
   // Meetings live in Team HQ, not Notion.
@@ -163,6 +165,31 @@ export default async function ClientPage({ params }: Props) {
           </div>
         </div>
       </div>
+
+      {light && client.dashboard_slug && (
+        <div className={`ax-card ax-light-card ${light}`}>
+          <span className={`ax-dot ${light}`} />
+          <div className="ax-light-body">
+            <p className="ax-say" style={{ fontSize: 16 }}>
+              Pixel light: {CLIENT_LIGHT_LABEL[light]}
+            </p>
+            {canLight ? (
+              <form action={setClientLight} className="ax-light-form">
+                <input type="hidden" name="slug" value={client.dashboard_slug} />
+                <input className="ax-input ax-input-sm" name="note" defaultValue={lightNote} maxLength={200} placeholder={light === "green" ? "All good? Add a note if you like" : "Why? e.g. unhappy with last month’s leads"} />
+                <Submit className="ax-btn ax-btn-sm" busy="…">Save</Submit>
+                {(["green", "amber", "red"] as const).map((l) => (
+                  <button key={l} name="light" value={l} className="ax-light-pick" aria-pressed={l === light} aria-label={`Make it ${CLIENT_LIGHT_LABEL[l].toLowerCase()}`} title={CLIENT_LIGHT_LABEL[l]}>
+                    <span className={`ax-dot ${l}`} />
+                  </button>
+                ))}
+              </form>
+            ) : (
+              <p className="ax-why">{lightNote || "No reason noted yet. Tash or Max can add one."}</p>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="ax-card ax-status-card">
         <div className="ax-item" style={{ background: "none", border: 0, padding: 0 }}>

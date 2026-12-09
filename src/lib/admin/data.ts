@@ -2,9 +2,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { clientLight, type ClientLight } from "@/lib/client-health";
 import { withPixel } from "@/pixel/lib/db";
 import { loadNotion } from "@/pixel/lib/notion";
-import { savedClientLights } from "@/pixel/lib/lights";
+import { savedClientLights, savedLightNotes } from "@/pixel/lib/lights";
 import type { TaskItem } from "@/pixel/types";
-import { loadBlogs, loadMeetingNotes, type BlogRow } from "@/lib/admin/notion-extra";
+import { loadBlogs, type BlogRow } from "@/lib/admin/notion-extra";
 
 export type ClientStatus = "active" | "paused" | "lead" | "former";
 
@@ -77,6 +77,8 @@ export type FollowUp = {
 
 export type ClientSummary = AdminClient & {
   light: ClientLight | null;
+  /** Why the light is that colour, if someone said. */
+  lightNote: string;
   lastOut: EmailRow | null;
   lastIn: EmailRow | null;
   followUp: FollowUp | null;
@@ -108,7 +110,7 @@ export function taskIsFor(task: TaskItem, client: Pick<AdminClient, "name" | "no
     .some((project) => project.length >= 3 && names.some((name) => project === name || project.includes(name) || name.includes(project)));
 }
 
-type Feed = { feed: NotionFeed; lights: Record<string, ClientLight> };
+type Feed = { feed: NotionFeed; lights: Record<string, ClientLight>; lightNotes: Record<string, string> };
 
 // Opening the Pixel office store takes a few seconds, so keep the answer briefly.
 // Every click on the admin re-renders the page, and they shouldn't all wait for it.
@@ -134,12 +136,9 @@ export function loadNotionFeed(): Promise<Feed> {
 
 async function readNotionFeed(): Promise<Feed> {
   const today = londonToday();
-  const [pixel, blogs, meetingNotes] = await Promise.all([
-    readTrackers(today),
-    loadBlogs().catch(() => [] as BlogRow[]),
-    loadMeetingNotes(today).catch(() => [] as TaskItem[]),
-  ]);
-  return { ...pixel, feed: { ...pixel.feed, tasks: [...pixel.feed.tasks, ...meetingNotes], blogs } };
+  // Notion holds tasks and blogs. Meetings live in Team HQ.
+  const [pixel, blogs] = await Promise.all([readTrackers(today), loadBlogs().catch(() => [] as BlogRow[])]);
+  return { ...pixel, feed: { ...pixel.feed, tasks: pixel.feed.tasks.filter((t) => t.kind !== "meeting"), blogs } };
 }
 
 async function readTrackers(today: string): Promise<Feed> {
@@ -147,6 +146,7 @@ async function readTrackers(today: string): Promise<Feed> {
     return await withPixel(async () => {
       const notion = await loadNotion(today);
       const lights = savedClientLights();
+      const lightNotes = savedLightNotes();
       const byPage = new Map<string, TaskItem>();
       for (const task of notion.tasks ?? []) {
         const key = task.id.split(":").slice(0, 2).join(":");
@@ -158,12 +158,14 @@ async function readTrackers(today: string): Promise<Feed> {
       return {
         feed: { tasks: notion.tasks ? [...byPage.values()] : [], blogs: [], message: notion.stateMessage, live: notion.mode !== "demo" },
         lights,
+        lightNotes,
       };
     });
   } catch (error) {
     return {
       feed: { tasks: [], blogs: [], message: error instanceof Error ? error.message : "Notion could not be loaded.", live: false },
       lights: {},
+      lightNotes: {},
     };
   }
 }
@@ -235,6 +237,7 @@ export async function loadDashboard() {
     return {
       ...client,
       light: client.dashboard_slug ? clientLight(client.dashboard_slug, notion.lights) : null,
+      lightNote: client.dashboard_slug ? notion.lightNotes[client.dashboard_slug] ?? "" : "",
       lastOut: out,
       lastIn: inn,
       followUp: followUpFor(client, out, inn, today),

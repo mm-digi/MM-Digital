@@ -7,6 +7,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isStaffSlug, requireStaff } from "@/lib/admin/staff";
 import { lookBackAgain, normaliseMatch, syncMailboxes } from "@/lib/admin/sync";
 import { forgetNotionFeed, londonToday } from "@/lib/admin/data";
+import { canEditClientLights, isClientLight } from "@/lib/client-health";
+import { DASHBOARD_SLUGS } from "@/lib/clients";
+import { withPixel } from "@/pixel/lib/db";
+import { saveClientLight, saveLightNote } from "@/pixel/lib/lights";
 import { importNotionClients } from "@/lib/admin/notion-import";
 import { BLOG_STATUSES, setBlogStatus, type BlogStatus } from "@/lib/admin/notion-extra";
 
@@ -296,4 +300,22 @@ export async function deleteMeeting(form: FormData) {
   if (!id) return;
   const { data } = await createAdminClient().from("admin_meetings").delete().eq("id", id).select("client_id").maybeSingle();
   refresh(data?.client_id ?? undefined);
+}
+
+/** Change a client's Pixel light and say why. Same rule as the Pixel office: Tash and Max only. */
+export async function setClientLight(form: FormData) {
+  const session = await requireStaff();
+  if (!session.staff || !canEditClientLights(session.staff)) throw new Error("Only Tash and Max can change the lights.");
+  const slug = text(form, "slug");
+  const light = text(form, "light");
+  if (!DASHBOARD_SLUGS.has(slug)) return;
+  await withPixel(
+    async () => {
+      if (isClientLight(light)) saveClientLight(slug, light);
+      if (form.has("note")) saveLightNote(slug, text(form, "note", 200));
+    },
+    { persist: true },
+  );
+  forgetNotionFeed();
+  refresh();
 }
