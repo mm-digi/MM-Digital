@@ -144,13 +144,11 @@ export default async function ClientPage({ params }: Props) {
             {light && <span className={`ax-dot ${light}`} title={CLIENT_LIGHT_LABEL[light]} />}
           </h1>
           <div className="ax-facts">
-            <span>
-              {client.owner_slug ? (
-                <>Looked after by <b>{staffName(client.owner_slug)}</b></>
-              ) : (
-                "Nobody’s claimed them yet"
-              )}
-            </span>
+            {client.owner_slug && (
+              <span>
+                Looked after by <b>{staffName(client.owner_slug)}</b>
+              </span>
+            )}
             {client.contact_name && <span>👤 {client.contact_name}</span>}
             {client.contact_email && <a href={`mailto:${client.contact_email}`}>{client.contact_email}</a>}
             {client.contact_phone && <a href={`tel:${(/\+?\d[\d\s]{6,}\d/.exec(client.contact_phone)?.[0] ?? client.contact_phone).replace(/\s/g, "")}`}>{client.contact_phone}</a>}
