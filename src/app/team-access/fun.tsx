@@ -115,7 +115,7 @@ export function WheelOfResponsibility({ spins }: { spins: Spin[] }) {
         <span className="ax-wheel-pointer" aria-hidden>▼</span>
         <div className="ax-wheel" style={{ transform: `rotate(${turn}deg)` }} aria-hidden>
           {PEOPLE.map((p, i) => (
-            <span key={p.slug} className="ax-wheel-name" style={{ transform: `translate(-50%, -50%) rotate(${i * 90 + 45}deg) translateY(-44px) rotate(${-(i * 90 + 45)}deg)` }}>
+            <span key={p.slug} className="ax-wheel-name" style={{ transform: `translate(-50%, -50%) rotate(${i * 90 + 45}deg) translateY(-50px) rotate(${-(i * 90 + 45)}deg)` }}>
               {p.name}
             </span>
           ))}
