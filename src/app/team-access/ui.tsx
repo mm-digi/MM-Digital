@@ -29,7 +29,6 @@ export type ClientCard = {
 const FILTERS = [
   { id: "all", label: "Everyone" },
   { id: "nudge", label: "Needs a nudge" },
-  { id: "mine", label: "Mine" },
   { id: "untracked", label: "No email set up" },
   { id: "paused", label: "Paused & former" },
 ] as const;
@@ -48,7 +47,6 @@ export function ClientGrid({ clients }: { clients: ClientCard[] }) {
       if (filter === "paused") return inactive;
       if (inactive && filter !== "all") return false;
       if (filter === "nudge") return c.pill.kind === "late" || c.pill.kind === "wait" || c.pill.kind === "quiet";
-      if (filter === "mine") return c.mine;
       if (filter === "untracked") return c.pill.kind === "none";
       return true;
     });
@@ -82,12 +80,10 @@ export function ClientGrid({ clients }: { clients: ClientCard[] }) {
               {c.extras.length > 0 && <p>{c.extras.join(" · ")}</p>}
               <span className="ax-client-foot">
                 <span className={`ax-pill ${c.pill.kind}`}>{c.pill.text}</span>
-                {c.owner ? (
+                {c.owner && (
                   <span className={`ax-face ax-face-sm ax-p-${c.owner}`} title={`Looked after by ${c.ownerName}`}>
                     {c.ownerName[0]}
                   </span>
-                ) : (
-                  <span className="ax-pill none" title="Nobody owns this client yet">Unclaimed</span>
                 )}
               </span>
             </a>
