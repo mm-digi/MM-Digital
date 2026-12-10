@@ -13,7 +13,7 @@ import {
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { login } from "@/lib/api";
-import { emailUs } from "@/lib/links";
+import { emailUs, openPrivacyPolicy } from "@/lib/links";
 import { useAuth } from "@/lib/auth-context";
 import { colors, radius, spacing } from "@/lib/theme";
 
@@ -109,6 +109,9 @@ export default function LoginScreen() {
               Not a client yet? <Text style={styles.helpLink}>Explore MM Digital</Text>
             </Text>
           </Pressable>
+          <Pressable onPress={openPrivacyPolicy} hitSlop={8} accessibilityRole="link">
+            <Text style={styles.privacy}>Privacy policy</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -121,6 +124,7 @@ const styles = StyleSheet.create({
   help: { marginTop: spacing.xl, gap: spacing.md, alignItems: "center" },
   helpText: { color: colors.textMuted, fontSize: 14 },
   helpLink: { color: colors.pink, fontWeight: "600" },
+  privacy: { color: colors.textFaint, fontSize: 13, textDecorationLine: "underline" },
   scroll: {
     flexGrow: 1,
     justifyContent: "center",

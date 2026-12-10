@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { sendQuestion } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { CONTACT, callUs, emailUs } from "@/lib/links";
+import { CONTACT, callUs, emailUs, openPrivacyPolicy } from "@/lib/links";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
 import ScreenHeader from "@/components/ScreenHeader";
 
@@ -114,6 +114,13 @@ export default function AskScreen() {
             >
               {sending ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Send question</Text>}
             </Pressable>
+            <Text style={styles.privacyNote}>
+              We only use your details to reply to you. See our{" "}
+              <Text style={styles.link} onPress={openPrivacyPolicy} accessibilityRole="link">
+                privacy policy
+              </Text>
+              .
+            </Text>
 
             <Text style={styles.or}>Prefer to talk?</Text>
             <View style={styles.alt}>
@@ -168,6 +175,7 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, marginBottom: spacing.md },
   button: { backgroundColor: colors.pink, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center" },
   buttonText: { color: "#fff", fontWeight: "700", fontSize: 16 },
+  privacyNote: { color: colors.textFaint, fontSize: 13, lineHeight: 19, textAlign: "center", marginTop: spacing.md },
   or: { color: colors.textMuted, textAlign: "center", marginTop: spacing.xl },
   alt: { alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   link: { color: colors.pink, fontWeight: "600" },
