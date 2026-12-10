@@ -1,6 +1,14 @@
-// Small Instagram and Facebook logos for the Socials card and the client page.
+// Small Instagram, Facebook and LinkedIn logos for the Socials card and the client page.
 
-export function PlatformIcon({ platform, size = 16 }: { platform: "instagram" | "facebook"; size?: number }) {
+export function PlatformIcon({ platform, size = 16 }: { platform: "instagram" | "facebook" | "linkedin"; size?: number }) {
+  if (platform === "linkedin") {
+    return (
+      <svg className="ax-platform" width={size} height={size} viewBox="0 0 24 24" role="img" aria-label="LinkedIn">
+        <rect width="24" height="24" rx="4" fill="#0A66C2" />
+        <path fill="#fff" d="M7.1 9.4H4.6V19h2.5V9.4zM5.9 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM19.4 19v-5.5c0-2.6-1.4-4.3-3.6-4.3-1.3 0-2.2.7-2.6 1.4V9.4h-2.4V19h2.5v-4.8c0-1.3.4-2.4 1.7-2.4s1.5 1.1 1.5 2.4V19h2.9z" />
+      </svg>
+    );
+  }
   if (platform === "facebook") {
     return (
       <svg className="ax-platform" width={size} height={size} viewBox="0 0 24 24" role="img" aria-label="Facebook">

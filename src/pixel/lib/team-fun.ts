@@ -69,7 +69,7 @@ export type SocialPost = {
   id: string;
   /** The analytics client's slug (the dashboard slug without "-dashboard"). */
   slug: string;
-  platform: "facebook" | "instagram";
+  platform: "facebook" | "instagram" | "linkedin";
   at: string;
   text: string;
   url: string;
