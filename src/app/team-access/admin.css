@@ -509,3 +509,15 @@
 .ax-exercise-clock { font-family: "Libre Baskerville", Georgia, serif; font-size: 22px; color: var(--ax-pink); }
 .ax-mail-more .ax-timeline { margin-top: 4px; }
 .ax-platform { flex: none; align-self: center; display: block; }
+
+/* Socials on phones: the quietest few, then "Show all" (desktop shows everything) */
+.ax-socials-toggle { position: absolute; opacity: 0; pointer-events: none; }
+.ax-socials-more { display: none; }
+@media (max-width: 700px) {
+  .ax-social-row.is-extra { display: none; }
+  .ax-socials-toggle:checked ~ .ax-socials .ax-social-row.is-extra { display: grid; }
+  .ax-socials-more { display: flex; justify-content: center; margin-top: 12px; padding: 10px; border-radius: 999px; border: 1px solid var(--ax-line); font-size: 14px; font-weight: 700; color: var(--ax-soft); cursor: pointer; }
+  .ax-socials-more .when-open, .ax-socials-toggle:checked ~ .ax-socials-more .when-closed { display: none; }
+  .ax-socials-toggle:checked ~ .ax-socials-more .when-open { display: inline; }
+  .ax-socials-toggle:focus-visible ~ .ax-socials-more { outline: 2px solid var(--ax-pink); outline-offset: 2px; }
+}
