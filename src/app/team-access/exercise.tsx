@@ -147,7 +147,7 @@ export function ExerciseBreak() {
       ) : (
         <div className="ax-exercise-start">
           {done && <p className="ax-exercise-done">🎉 {done}</p>}
-          <p className="ax-why">A minute from your chair, with {LOOKS.find((l) => l.id === look)?.name} from Worklet.</p>
+          <p className="ax-why">A minute from your chair, with {LOOKS.find((l) => l.id === look)?.name}.</p>
           <button type="button" className="ax-btn ax-btn-pink" onClick={start}>
             {done ? "Another one" : "Give me an exercise"}
           </button>
