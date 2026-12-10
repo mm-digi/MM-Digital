@@ -7,6 +7,7 @@ import { STAFF, requireStaff } from "@/lib/admin/staff";
 import { syncMailboxes } from "@/lib/admin/sync";
 import { agoFromIso, blogMood, daysAgo, emptyLine, ghostTitle, greeting, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
 import { BLOG_LABEL, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra";
+import { RECONNECT_MESSAGE } from "@/lib/admin/secret";
 import type { TaskItem } from "@/pixel/types";
 import { postsForDashboard, type SocialFeed, type SocialPost } from "@/pixel/lib/team-fun";
 import { addClient, addMeeting, addUrgent, chaseNotNeeded, deleteMeeting, disconnectGmail, setBlogStatusForm, importFromNotion, checkSocials, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
@@ -889,7 +890,7 @@ export default async function TeamHQ({ searchParams }: Props) {
                 <div style={{ minWidth: 0 }}>
                   <b>{s.name}</b>
                   {box ? (
-                    <small className={box.last_error ? "ax-err" : ""}>{box.last_error ? `⚠️ ${box.last_error}` : `📬 Connected · ${minutesAgo(box.last_synced_at)}`}</small>
+                    <small className={box.last_error ? "ax-err" : ""}>{box.last_error ? `⚠️ ${/unable to authenticate data/i.test(box.last_error) ? RECONNECT_MESSAGE : box.last_error}` : `📬 Connected · ${minutesAgo(box.last_synced_at)}`}</small>
                   ) : (
                     <small>Not connected yet</small>
                   )}
