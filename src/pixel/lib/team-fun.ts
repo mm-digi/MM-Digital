@@ -10,6 +10,12 @@ export type Spin = { id: string; at: string; task: string; by: string; who: stri
 
 const DAY_MS = 86_400_000;
 
+/** Whole calendar days between two moments, counted in UK time. */
+function calendarDaysBetween(from: string, to: string) {
+  const day = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(iso));
+  return Math.max(0, Math.round((Date.parse(`${day(to)}T12:00:00Z`) - Date.parse(`${day(from)}T12:00:00Z`)) / DAY_MS));
+}
+
 function read<T>(key: string, fallback: T): T {
   const row = sqlOne<{ value: string }>("select value from settings where key = ?", key);
   if (!row?.value) return fallback;
@@ -40,7 +46,7 @@ export function savedDisasters(): DisasterLog {
 /** Reset the counter. Returns how long the streak was. */
 export function logDisaster(what: string, by: string, now = new Date()) {
   const log = savedDisasters();
-  const streak = log.last ? Math.floor((now.getTime() - Date.parse(log.last.at)) / DAY_MS) : 0;
+  const streak = log.last ? calendarDaysBetween(log.last.at, now.toISOString()) : 0;
   const entry = { at: now.toISOString(), what: what.slice(0, 240), by };
   write("team_disasters", {
     last: entry,
@@ -57,4 +63,40 @@ export function savedSpins(): Spin[] {
 
 export function saveSpin(spin: Spin) {
   write("team_wheel", [spin, ...savedSpins()].slice(0, 8));
+}
+
+export type SocialPost = {
+  id: string;
+  /** The analytics client's slug (the dashboard slug without "-dashboard"). */
+  slug: string;
+  platform: "facebook" | "instagram";
+  at: string;
+  text: string;
+  url: string;
+  type: string;
+  likes: number | null;
+  comments: number | null;
+  reach: number | null;
+};
+export type SocialFeed = { at: string | null; posts: SocialPost[]; unmatched: string[]; errors: string[] };
+
+export function savedSocialPosts(): SocialFeed {
+  const feed = read<Partial<SocialFeed>>("team_social_posts", {});
+  return {
+    at: feed.at ?? null,
+    posts: Array.isArray(feed.posts) ? feed.posts : [],
+    unmatched: Array.isArray(feed.unmatched) ? feed.unmatched : [],
+    errors: Array.isArray(feed.errors) ? feed.errors : [],
+  };
+}
+
+export function saveSocialPosts(feed: SocialFeed) {
+  write("team_social_posts", feed);
+}
+
+/** Posts for a Team HQ client, by its dashboard slug (matched the way the dashboards are). */
+export function postsForDashboard(dashboardSlug: string | null | undefined, posts: SocialPost[]) {
+  if (!dashboardSlug) return [];
+  const names = new Set([dashboardSlug, dashboardSlug.replace(/-dashboard$/, ""), dashboardSlug.replace(/-2$/, "")]);
+  return posts.filter((p) => names.has(p.slug));
 }

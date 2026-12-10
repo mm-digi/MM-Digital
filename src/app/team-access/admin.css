@@ -429,9 +429,9 @@
 .ax-fun .ax-card { padding: 18px 20px; }
 .ax-faint { color: var(--ax-faint); }
 .ax-disaster { display: flex; gap: 18px; align-items: flex-start; }
-.ax-disaster-sign { flex: none; display: grid; justify-items: center; padding: 10px 14px; border-radius: 14px; background: #f6c35b; color: #1a1300; box-shadow: inset 0 0 0 3px #1a1300, 0 0 0 3px #f6c35b; min-width: 112px; text-align: center; }
-.ax-disaster-num { font-family: "Libre Baskerville", Georgia, serif; font-size: 44px; font-weight: 700; line-height: 1; }
-.ax-disaster-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.25; margin-top: 4px; }
+.ax-disaster-sign { flex: none; display: grid; justify-items: center; padding: 10px 14px; border-radius: 14px; background: #f6c35b; color: #1a1300; box-shadow: inset 0 0 0 3px #1a1300, 0 0 0 3px #f6c35b; min-width: 150px; height: 180px; box-sizing: border-box; align-content: center; text-align: center; }
+.ax-disaster-num { font-family: "Libre Baskerville", Georgia, serif; font-size: 76px; font-weight: 700; line-height: 1; }
+.ax-disaster-label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.25; margin-top: 4px; }
 .ax-disaster-body { display: grid; gap: 8px; min-width: 0; justify-items: start; }
 .ax-disaster-form { display: grid; gap: 8px; width: 100%; }
 .ax-disaster-form textarea { resize: vertical; min-height: 56px; font-size: 14px; }
@@ -450,3 +450,62 @@
 .ax-wheel-log li { display: flex; gap: 8px; align-items: center; }
 @media (prefers-reduced-motion: reduce) { .ax-wheel { transition-duration: 0.01s; } }
 @media (max-width: 560px) { .ax-wheel-card { flex-direction: column; align-items: center; } }
+
+/* Socials */
+#socials .ax-head { flex-wrap: wrap; gap: 8px 16px; }
+#socials .ax-head form { margin-left: auto; }
+.ax-socials { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; }
+.ax-social-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; padding: 10px 14px; border-radius: 14px; background: var(--ax-card-2); border: 1px solid var(--ax-line); font-size: 14px; }
+.ax-social-row:hover { border-color: var(--ax-soft); }
+.ax-social-row > b { margin-bottom: 2px; }
+.ax-social-row.is-quiet { border-color: rgba(246, 195, 91, 0.45); }
+.ax-social-side { display: flex; gap: 8px; align-items: baseline; color: var(--ax-soft); white-space: nowrap; }
+.ax-social-side > small:last-child { margin-left: auto; }
+.ax-social-side small { color: var(--ax-faint); font-size: 12px; }
+.ax-social-flag { justify-self: start; margin-top: 4px; font-size: 12px; color: var(--ax-amber); }
+.ax-posts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ax-posts li a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--ax-card-2); border: 1px solid var(--ax-line); font-size: 14px; }
+.ax-posts li a:hover { border-color: var(--ax-soft); }
+.ax-post-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ax-post-stats { color: var(--ax-faint); font-size: 12px; white-space: nowrap; }
+
+/* No gap under the blogs: when the sidebar is taller, the blog rows grow
+   evenly to fill the card (up to about 64px each) instead. */
+@media (min-width: 1001px) {
+  .ax-layout { align-items: stretch; }
+  .ax-main > #blogs:last-child { flex: 1 0 auto; display: flex; flex-direction: column; }
+  #blogs .ax-blogs { flex: 1 0 auto; grid-auto-rows: minmax(44px, 64px); align-content: space-evenly; }
+  #blogs .ax-blog { align-content: center; }
+}
+
+/* Exeter weather square (lines from Unhinged Weather) */
+.ax-top-side { display: flex; gap: 12px; align-items: flex-start; }
+.ax-weather { display: grid; grid-template-columns: auto auto 1fr; gap: 2px 10px; align-items: center; width: 260px; padding: 12px 14px; border-radius: 18px; background: linear-gradient(160deg, rgba(132, 169, 255, 0.16), var(--ax-card) 70%); border: 1px solid var(--ax-line); }
+.ax-weather-icon { font-size: 30px; line-height: 1; }
+.ax-weather-temp { font-family: "Libre Baskerville", Georgia, serif; font-size: 30px; line-height: 1; }
+.ax-weather-where { display: grid; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.ax-weather-where small { font-weight: 400; color: var(--ax-faint); font-size: 12px; }
+.ax .ax-weather-line { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; font-style: italic; color: var(--ax-soft); line-height: 1.4; }
+@media (max-width: 700px) { .ax-top-side { flex-direction: column-reverse; width: 100%; } .ax-weather { width: 100%; box-sizing: border-box; } }
+
+/* Fact of the day (where the Pixel office button was) */
+.ax-fotd { display: grid; align-content: start; gap: 6px; width: 250px; min-height: 96px; box-sizing: border-box; padding: 10px 12px; border-radius: 18px; background: linear-gradient(160deg, rgba(255, 128, 139, 0.16), var(--ax-card) 70%); border: 1px solid var(--ax-line); }
+.ax-fotd small { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ax-pink); }
+.ax .ax-fotd-fact { font-size: 13px; color: var(--ax-soft); line-height: 1.35; }
+@media (max-width: 700px) { .ax-fotd { width: 100%; } }
+
+/* Chair exercise break (Worklet videos) */
+.ax-exercise .ax-head { align-items: center; }
+.ax-looks { display: flex; gap: 4px; }
+.ax-looks button { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; border: 1px solid var(--ax-line); background: transparent; color: var(--ax-soft); font: inherit; font-size: 12.5px; cursor: pointer; }
+.ax-looks button img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: top; background: rgba(255, 255, 255, 0.06); }
+.ax-looks button[aria-pressed="true"] { border-color: var(--ax-pink); color: var(--ax-text, #fff); background: rgba(255, 128, 139, 0.12); }
+.ax-exercise-start { display: grid; gap: 10px; justify-items: start; }
+.ax .ax-exercise-done { font-weight: 700; }
+.ax-exercise-play { display: grid; gap: 8px; }
+.ax-exercise-play video { width: 100%; aspect-ratio: 1; border-radius: 14px; background: #f3efe9; object-fit: cover; }
+.ax-exercise-play video.is-mirrored { transform: scaleX(-1); }
+.ax-exercise-info { display: flex; justify-content: space-between; align-items: baseline; }
+.ax-exercise-clock { font-family: "Libre Baskerville", Georgia, serif; font-size: 22px; color: var(--ax-pink); }
+.ax-mail-more .ax-timeline { margin-top: 4px; }
+.ax-platform { flex: none; align-self: center; display: block; }

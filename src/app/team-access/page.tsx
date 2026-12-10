@@ -8,12 +8,17 @@ import { syncMailboxes } from "@/lib/admin/sync";
 import { agoFromIso, blogMood, daysAgo, emptyLine, ghostTitle, greeting, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
 import { BLOG_LABEL, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra";
 import type { TaskItem } from "@/pixel/types";
-import { addClient, addMeeting, addUrgent, chaseNotNeeded, deleteMeeting, disconnectGmail, setBlogStatusForm, importFromNotion, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
+import { postsForDashboard, type SocialFeed, type SocialPost } from "@/pixel/lib/team-fun";
+import { addClient, addMeeting, addUrgent, chaseNotNeeded, deleteMeeting, disconnectGmail, setBlogStatusForm, importFromNotion, checkSocials, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
 import { ClientGrid, Submit, type ClientCard } from "./ui";
 import { TeamCat, type CatLine } from "./cat";
 import { GhostBoard, type Ghost, type Returned } from "./ghosts";
 import { ExcuseGenerator } from "./excuse";
 import { DisasterCounter, WheelOfResponsibility } from "./fun";
+import { exeterWeather } from "@/lib/admin/weather";
+import { ExerciseBreak } from "./exercise";
+import { PlatformIcon } from "./social-icons";
+import { factOfTheDay } from "./facts";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -124,9 +129,39 @@ function NudgeItem({ c }: { c: ClientSummary }) {
   );
 }
 
-/** Whole days since the last logged disaster, or null if there's never been one. */
-function daysSinceDisaster(at: string | undefined, now = Date.now()) {
-  return at ? Math.max(0, Math.floor((now - Date.parse(at)) / 86_400_000)) : null;
+type SocialRow = {
+  id: string;
+  name: string;
+  ig: { last: SocialPost | null; month: number };
+  fb: { last: SocialPost | null; month: number };
+  quietDays: number;
+};
+
+/** Each client's latest Facebook and Instagram post, quietest first. Clients with no posts at all are left out. */
+function socialRows(clients: ClientSummary[], feed: SocialFeed, now = Date.now()): SocialRow[] {
+  const DAY = 86_400_000;
+  const side = (posts: SocialPost[]) => ({
+    last: posts[0] ?? null,
+    month: posts.filter((p) => now - Date.parse(p.at) < 30 * DAY).length,
+  });
+  return clients
+    .filter((c) => c.status === "active" && c.dashboard_slug)
+    .map((c) => {
+      const posts = postsForDashboard(c.dashboard_slug, feed.posts);
+      const ig = side(posts.filter((p) => p.platform === "instagram"));
+      const fb = side(posts.filter((p) => p.platform === "facebook"));
+      const latest = posts[0];
+      return { id: c.id, name: c.name, ig, fb, quietDays: latest ? Math.floor((now - Date.parse(latest.at)) / DAY) : -1 };
+    })
+    .filter((r) => r.quietDays >= 0)
+    .sort((a, b) => b.quietDays - a.quietDays);
+}
+
+/** Calendar days (UK time) since the last logged disaster, or null if there's never been one. */
+function daysSinceDisaster(at: string | undefined, today: string) {
+  if (!at) return null;
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(at));
+  return Math.max(0, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${day}T12:00:00Z`)) / 86_400_000));
 }
 
 /** The Hall of Silence: we emailed last and they haven't replied, longest first. */
@@ -195,7 +230,8 @@ export default async function TeamHQ({ searchParams }: Props) {
   const params = await searchParams;
   const me = session.staff;
   const myName = me ? staffName(me) : session.name || "you";
-  const data = await loadDashboard();
+  const [data, weather] = await Promise.all([loadDashboard(), exeterWeather()]);
+  const fact = factOfTheDay(data.today);
   after(() => syncMailboxes(15));
 
   const byId = new Map(data.clients.map((c) => [c.id, c]));
@@ -294,6 +330,8 @@ export default async function TeamHQ({ searchParams }: Props) {
   const people = [...STAFF].sort((a, b) => (a.slug === me ? -1 : b.slug === me ? 1 : 0)).map((s) => ({ ...s, items: todayFor(s.slug) }));
 
   const { ghosts, returned } = hallOfSilence(data.clients);
+  const socials = socialRows(data.clients, data.socials);
+  const quietSocials = socials.filter((r) => r.quietDays >= 14);
 
   const summary = [
     nudges.length ? `${nudges.length} ${nudges.length === 1 ? "person" : "people"} to nudge` : "",
@@ -326,6 +364,7 @@ export default async function TeamHQ({ searchParams }: Props) {
   }
   const firstTomorrow = allMeetings.find((m) => m.date === tomorrow);
   if (firstTomorrow) cat.push({ pose: "stars", text: `Tomorrow: ${firstTomorrow.title}${firstTomorrow.time ? ` at ${firstTomorrow.time}` : ""}. Brush your fur.`, href: "#meetings" });
+  if (quietSocials[0]) cat.push({ pose: "stars", text: `${quietSocials[0].name} hasn’t posted on socials for ${quietSocials[0].quietDays} days. I’m available for modelling.`, href: "#socials" });
   if (fires.length) cat.push({ pose: "stars", text: `${plural(fires.length, "urgent thing", "urgent things")} on the list. I’d help, but no thumbs.`, href: "#fires" });
   if (data.overdue.length) cat.push({ pose: "clipboard", text: `${plural(data.overdue.length, "Notion task is", "Notion tasks are")} overdue. I’ve knocked less important things off tables.`, href: "#overdue" });
   const london = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", hour: "numeric", hourCycle: "h23" }).formatToParts(new Date());
@@ -356,8 +395,24 @@ export default async function TeamHQ({ searchParams }: Props) {
             )}
           </p>
         </div>
-        <div className="ax-row">
-          <Link className="ax-btn" href="/pixel/">👾 Pixel office</Link>
+        <div className="ax-top-side">
+          {weather && (
+            <div className="ax-weather" title={`Feels like ${weather.feelsLike}°. ${weather.rainChance}% chance of rain today.`}>
+              <span className="ax-weather-icon" aria-hidden>{weather.emoji}</span>
+              <span className="ax-weather-temp">{weather.temp}°</span>
+              <span className="ax-weather-where">
+                Exeter · {weather.label}
+                <small>
+                  H {weather.high}° · L {weather.low}° · {weather.rainChance}% rain
+                </small>
+              </span>
+              <p className="ax-weather-line">{weather.line}</p>
+            </div>
+          )}
+          <div className="ax-fotd">
+            <small>🤯 Fact of the day</small>
+            <p className="ax-fotd-fact">{fact}</p>
+          </div>
         </div>
       </div>
 
@@ -428,7 +483,7 @@ export default async function TeamHQ({ searchParams }: Props) {
       </section>
 
       <div className="ax-fun">
-        <DisasterCounter log={data.disasters} days={daysSinceDisaster(data.disasters.last?.at)} />
+        <DisasterCounter log={data.disasters} days={daysSinceDisaster(data.disasters.last?.at, data.today)} />
         <WheelOfResponsibility spins={data.spins} />
       </div>
 
@@ -533,6 +588,7 @@ export default async function TeamHQ({ searchParams }: Props) {
         </div>
 
         <aside className="ax-side">
+          <ExerciseBreak />
           <section id="fires" className="ax-card ax-section">
             <div className="ax-head">
               <h2>Urgent</h2>
@@ -617,7 +673,8 @@ export default async function TeamHQ({ searchParams }: Props) {
               </div>
             )}
             {meetingDays.size === 0 ? (
-              <div className="ax-empty">
+              // The weekly meeting line already fills the card, so only say "none booked" without it.
+              !nextStanding && <div className="ax-empty">
                 <span>🌴</span>
                 {emptyLine("meetings", data.today)}
               </div>
@@ -755,6 +812,50 @@ export default async function TeamHQ({ searchParams }: Props) {
           </section>
         </aside>
       </div>
+
+      <section id="socials" className="ax-card ax-section">
+        <div className="ax-head">
+          <h2>📣 Socials</h2>
+          <p>
+            Facebook and Instagram, via Windsor{data.socials.at ? ` · updated ${agoFromIso(data.socials.at)}` : ""}
+          </p>
+          <form action={checkSocials}>
+            <Submit className="ax-btn ax-btn-sm" busy="Asking Windsor… (up to 2 minutes)">🔄 Check socials now</Submit>
+          </form>
+        </div>
+        {data.socials.errors.length > 0 && <p className="ax-why" style={{ color: "var(--ax-amber)" }}>Windsor said: {data.socials.errors.join(" · ")}</p>}
+        {socials.length === 0 ? (
+          <div className="ax-empty">
+            <span>📭</span>
+            {data.socials.at ? "No client posts found in the last 60 days." : "Not checked yet. Press “Check socials now”."}
+          </div>
+        ) : (
+          <div className="ax-socials">
+            {socials.map((r) => (
+              <a key={r.id} href={`/team-access/clients/${r.id}/#posts`} className={`ax-social-row${r.quietDays >= 14 ? " is-quiet" : ""}`}>
+                <b>{r.name}</b>
+                {(["ig", "fb"] as const).map((k) => {
+                  const side = r[k];
+                  return (
+                    <span key={k} className="ax-social-side">
+                      <PlatformIcon platform={k === "ig" ? "instagram" : "facebook"} />
+                      {side.last ? (
+                        <>
+                          <span>{agoFromIso(side.last.at)}</span>
+                          <small>{side.month} in 30 days</small>
+                        </>
+                      ) : (
+                        <small>No posts</small>
+                      )}
+                    </span>
+                  );
+                })}
+                {r.quietDays >= 14 && <span className="ax-pill ax-social-flag">Quiet for {r.quietDays} days</span>}
+              </a>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section id="inboxes" className="ax-card ax-section ax-inboxes-card">
         <div className="ax-head">

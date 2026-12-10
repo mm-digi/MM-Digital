@@ -3,7 +3,7 @@ import { clientLight, type ClientLight } from "@/lib/client-health";
 import { withPixel } from "@/pixel/lib/db";
 import { loadNotion } from "@/pixel/lib/notion";
 import { savedClientLights, savedLightNotes } from "@/pixel/lib/lights";
-import { savedDisasters, savedSpins, type DisasterLog, type Spin } from "@/pixel/lib/team-fun";
+import { savedDisasters, savedSocialPosts, savedSpins, type DisasterLog, type SocialFeed, type Spin } from "@/pixel/lib/team-fun";
 import type { TaskItem } from "@/pixel/types";
 import { loadBlogs, type BlogRow } from "@/lib/admin/notion-extra";
 
@@ -117,6 +117,7 @@ type Feed = {
   lightNotes: Record<string, string>;
   disasters: DisasterLog;
   spins: Spin[];
+  socials: SocialFeed;
 };
 
 // Opening the Pixel office store takes a few seconds, so keep the answer briefly.
@@ -156,6 +157,7 @@ async function readTrackers(today: string): Promise<Feed> {
       const lightNotes = savedLightNotes();
       const disasters = savedDisasters();
       const spins = savedSpins();
+      const socials = savedSocialPosts();
       const byPage = new Map<string, TaskItem>();
       for (const task of notion.tasks ?? []) {
         const key = task.id.split(":").slice(0, 2).join(":");
@@ -170,6 +172,7 @@ async function readTrackers(today: string): Promise<Feed> {
         lightNotes,
         disasters,
         spins,
+        socials,
       };
     });
   } catch (error) {
@@ -179,6 +182,7 @@ async function readTrackers(today: string): Promise<Feed> {
       lightNotes: {},
       disasters: { last: null, history: [], recordDays: 0 },
       spins: [],
+      socials: { at: null, posts: [], unmatched: [], errors: [] },
     };
   }
 }
@@ -269,6 +273,7 @@ export async function loadDashboard() {
     blogs: notion.feed.blogs,
     disasters: notion.disasters,
     spins: notion.spins,
+    socials: notion.socials,
     teamMeetings,
     /** False until migration 006 has been run in Supabase. */
     teamMeetingsReady: !teamMeetingsResult.error,
