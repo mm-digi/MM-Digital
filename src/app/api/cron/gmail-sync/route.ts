@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { syncMailboxes } from "@/lib/admin/sync";
+import { refreshSocialPosts } from "@/lib/admin/socials";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,5 +18,7 @@ function authorized(request: Request) {
 export async function GET(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const results = await syncMailboxes(0);
-  return NextResponse.json({ ok: true, results });
+  // Clients' Facebook and Instagram posts for Team HQ's Socials card.
+  const socials = await refreshSocialPosts().catch((e) => ({ error: e instanceof Error ? e.message : "failed" }));
+  return NextResponse.json({ ok: true, results, socials });
 }

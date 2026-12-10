@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PlatformIcon } from "../../social-icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -19,6 +20,7 @@ import { addBrandItem, addUrgent, chaseNotNeeded, deleteBrandItem, markCheckedIn
 import { Submit } from "../../ui";
 import { BrandUpload } from "./brand-upload";
 import { ExcuseGenerator } from "../../excuse";
+import { postsForDashboard } from "@/pixel/lib/team-fun";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +57,9 @@ function ink(hex: string) {
   return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? "#111" : "#fff";
 }
 
+// The newest few emails show; the rest sit behind a drop-down.
+const SHOW_EMAILS = 3;
+
 export default async function ClientPage({ params }: Props) {
   const { id } = await params;
   const session = await requireStaff(`/team-access/clients/${id}/`);
@@ -77,6 +82,7 @@ export default async function ClientPage({ params }: Props) {
   const emails = (emailRes.data ?? []) as EmailRow[];
   const urgent = (urgentRes.data ?? []) as UrgentRow[];
   const brand = (brandRes.data ?? []) as BrandItem[];
+  const posts = postsForDashboard(client.dashboard_slug, notion.socials.posts).slice(0, 6);
   const inboxOf = new Map((mailboxRes.data ?? []).map((m) => [m.staff_slug as string, m.email as string]));
   const lastOut = emails.find((e) => e.direction === "out") ?? null;
   const lastIn = emails.find((e) => e.direction === "in") ?? null;
@@ -135,6 +141,27 @@ export default async function ClientPage({ params }: Props) {
     headline = { emoji: "🌱", say: "No emails yet", why: "Once someone connects their Gmail and emails them, it’ll show up here." };
   }
 
+  const mailRow = (e: (typeof emails)[number]) => {
+                const inbox = inboxOf.get(e.staff_slug);
+                const mineToOpen = inbox && e.staff_slug === session.staff;
+                return (
+                  <div key={e.id} className="ax-mail">
+                    <span className="ax-mail-dir" title={e.direction === "out" ? "We sent this" : "They sent this"}>{e.direction === "out" ? "📤" : "📥"}</span>
+                    <div style={{ minWidth: 0 }}>
+                      <b>
+                        {e.direction === "out" ? `${staffName(e.staff_slug)} → them` : `Them → ${staffName(e.staff_slug)}`} · {e.subject || "(no subject)"}
+                      </b>
+                      {e.snippet && <p>{e.snippet}</p>}
+                      {mineToOpen && (
+                        <a className="ax-why" style={{ fontSize: 13 }} href={`https://mail.google.com/mail/u/?authuser=${encodeURIComponent(inbox)}#all/${e.thread_id}`} target="_blank" rel="noreferrer">
+                          Open in Gmail ↗
+                        </a>
+                      )}
+                    </div>
+                    <time dateTime={e.sent_at}>{longDate(e.sent_at)}</time>
+                  </div>
+                );
+              };
   return (
     <div className="ax">
       <Link className="ax-crumb" href="/team-access/">← Team HQ</Link>
@@ -270,29 +297,15 @@ export default async function ClientPage({ params }: Props) {
               {client.email_match.length ? "No emails found in the last 60 days." : "Add their email below to start tracking."}
             </div>
           ) : (
-            <div className="ax-timeline">
-              {emails.map((e) => {
-                const inbox = inboxOf.get(e.staff_slug);
-                const mineToOpen = inbox && e.staff_slug === session.staff;
-                return (
-                  <div key={e.id} className="ax-mail">
-                    <span className="ax-mail-dir" title={e.direction === "out" ? "We sent this" : "They sent this"}>{e.direction === "out" ? "📤" : "📥"}</span>
-                    <div style={{ minWidth: 0 }}>
-                      <b>
-                        {e.direction === "out" ? `${staffName(e.staff_slug)} → them` : `Them → ${staffName(e.staff_slug)}`} · {e.subject || "(no subject)"}
-                      </b>
-                      {e.snippet && <p>{e.snippet}</p>}
-                      {mineToOpen && (
-                        <a className="ax-why" style={{ fontSize: 13 }} href={`https://mail.google.com/mail/u/?authuser=${encodeURIComponent(inbox)}#all/${e.thread_id}`} target="_blank" rel="noreferrer">
-                          Open in Gmail ↗
-                        </a>
-                      )}
-                    </div>
-                    <time dateTime={e.sent_at}>{longDate(e.sent_at)}</time>
-                  </div>
-                );
-              })}
-            </div>
+            <>
+              <div className="ax-timeline">{emails.slice(0, SHOW_EMAILS).map(mailRow)}</div>
+              {emails.length > SHOW_EMAILS && (
+                <details className="ax-ghosts-more ax-mail-more">
+                  <summary>Show {emails.length - SHOW_EMAILS} older email{emails.length - SHOW_EMAILS === 1 ? "" : "s"} ▾</summary>
+                  <div className="ax-timeline">{emails.slice(SHOW_EMAILS).map(mailRow)}</div>
+                </details>
+              )}
+            </>
           )}
         </section>
 
@@ -318,6 +331,32 @@ export default async function ClientPage({ params }: Props) {
           {notion.feed.message && <p className="ax-joke" style={{ marginTop: 12 }}>{notion.feed.message}</p>}
         </section>
       </div>
+
+      {posts.length > 0 && (
+        <section id="posts" className="ax-section ax-card">
+          <div className="ax-head">
+            <h2>Latest posts</h2>
+            <p>Facebook and Instagram, via Windsor</p>
+          </div>
+          <ul className="ax-posts">
+            {posts.map((p) => (
+              <li key={p.id}>
+                <a href={p.url || undefined} target="_blank" rel="noreferrer">
+                  <PlatformIcon platform={p.platform === "instagram" ? "instagram" : "facebook"} />
+                  <span className="ax-post-text">
+                    <b>{agoFromIso(p.at)}</b> · {p.text || (p.type ? `A ${p.type.replace("_", " ")}` : "No caption")}
+                  </span>
+                  <span className="ax-post-stats">
+                    {[p.reach != null && `${p.reach.toLocaleString("en-GB")} ${p.platform === "facebook" ? "seen" : "reached"}`, p.likes != null && `♥ ${p.likes}`, p.comments != null && `💬 ${p.comments}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="ax-section ax-card">
         <div className="ax-head">

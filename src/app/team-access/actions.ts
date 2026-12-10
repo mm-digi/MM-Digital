@@ -13,6 +13,7 @@ import { withPixel } from "@/pixel/lib/db";
 import { saveClientLight, saveLightNote } from "@/pixel/lib/lights";
 import { logDisaster, saveSpin, savedSpins, type Spin } from "@/pixel/lib/team-fun";
 import { importNotionClients } from "@/lib/admin/notion-import";
+import { refreshSocialPosts } from "@/lib/admin/socials";
 import { BLOG_STATUSES, setBlogStatus, type BlogStatus } from "@/lib/admin/notion-extra";
 
 const BUCKET = "brand-kits";
@@ -356,4 +357,12 @@ export async function spinWheel(task: string): Promise<Spin | { error: string }>
   forgetNotionFeed();
   refresh();
   return saved;
+}
+
+/** "Check socials now": fetch the latest posts from Windsor (takes up to a minute or so). */
+export async function checkSocials() {
+  await requireStaff();
+  await refreshSocialPosts();
+  forgetNotionFeed();
+  refresh();
 }
