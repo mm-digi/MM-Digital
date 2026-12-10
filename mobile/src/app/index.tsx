@@ -62,6 +62,15 @@ export default function WelcomeScreen() {
           </View>
         </Pressable>
       </View>
+
+      <Pressable
+        style={({ pressed }) => [styles.staff, pressed && styles.pressed]}
+        onPress={() => router.push("/team")}
+        accessibilityRole="button"
+        accessibilityLabel="Staff login to Team HQ"
+      >
+        <Text style={styles.staffText}>MM Digital team? Staff login ›</Text>
+      </Pressable>
     </ScrollView>
     </View>
   );
@@ -100,4 +109,6 @@ const styles = StyleSheet.create({
   cardCtaDark: { color: "#000", fontWeight: "700", marginTop: spacing.md },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
   arrow: { width: 72, height: 22 },
+  staff: { alignSelf: "center", marginTop: spacing.xl, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  staffText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
 });
