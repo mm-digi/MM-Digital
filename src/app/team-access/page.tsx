@@ -134,10 +134,11 @@ type SocialRow = {
   name: string;
   ig: { last: SocialPost | null; month: number };
   fb: { last: SocialPost | null; month: number };
+  li: { last: SocialPost | null; month: number };
   quietDays: number;
 };
 
-/** Each client's latest Facebook and Instagram post, quietest first. Clients with no posts at all are left out. */
+/** Each client's latest Instagram, Facebook and LinkedIn post, quietest first. Clients with no posts at all are left out. */
 function socialRows(clients: ClientSummary[], feed: SocialFeed, now = Date.now()): SocialRow[] {
   const DAY = 86_400_000;
   const side = (posts: SocialPost[]) => ({
@@ -150,8 +151,9 @@ function socialRows(clients: ClientSummary[], feed: SocialFeed, now = Date.now()
       const posts = postsForDashboard(c.dashboard_slug, feed.posts);
       const ig = side(posts.filter((p) => p.platform === "instagram"));
       const fb = side(posts.filter((p) => p.platform === "facebook"));
+      const li = side(posts.filter((p) => p.platform === "linkedin"));
       const latest = posts[0];
-      return { id: c.id, name: c.name, ig, fb, quietDays: latest ? Math.floor((now - Date.parse(latest.at)) / DAY) : -1 };
+      return { id: c.id, name: c.name, ig, fb, li, quietDays: latest ? Math.floor((now - Date.parse(latest.at)) / DAY) : -1 };
     })
     .filter((r) => r.quietDays >= 0)
     .sort((a, b) => b.quietDays - a.quietDays);
@@ -817,7 +819,7 @@ export default async function TeamHQ({ searchParams }: Props) {
         <div className="ax-head">
           <h2>📣 Socials</h2>
           <p>
-            Facebook and Instagram, via Windsor{data.socials.at ? ` · updated ${agoFromIso(data.socials.at)}` : ""}
+            Instagram, Facebook and LinkedIn, via Windsor{data.socials.at ? ` · updated ${agoFromIso(data.socials.at)}` : ""}
           </p>
           <form action={checkSocials}>
             <Submit className="ax-btn ax-btn-sm" busy="Asking Windsor… (up to 2 minutes)">🔄 Check socials now</Submit>
@@ -834,11 +836,12 @@ export default async function TeamHQ({ searchParams }: Props) {
             {socials.map((r) => (
               <a key={r.id} href={`/team-access/clients/${r.id}/#posts`} className={`ax-social-row${r.quietDays >= 14 ? " is-quiet" : ""}`}>
                 <b>{r.name}</b>
-                {(["ig", "fb"] as const).map((k) => {
+                {/* LinkedIn only shows for clients who have a company page posting through Windsor. */}
+                {(["ig", "fb", "li"] as const).filter((k) => k !== "li" || r.li.last).map((k) => {
                   const side = r[k];
                   return (
                     <span key={k} className="ax-social-side">
-                      <PlatformIcon platform={k === "ig" ? "instagram" : "facebook"} />
+                      <PlatformIcon platform={k === "ig" ? "instagram" : k === "fb" ? "facebook" : "linkedin"} />
                       {side.last ? (
                         <>
                           <span>{agoFromIso(side.last.at)}</span>

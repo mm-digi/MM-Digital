@@ -1,4 +1,4 @@
-// Clients' Facebook and Instagram posts for Team HQ, read through Windsor.ai,
+// Clients' Facebook, Instagram and LinkedIn posts for Team HQ, read through Windsor.ai,
 // which is already connected to their accounts for the analytics dashboards.
 // Fetched once a morning (and on demand), then kept in the Pixel office store
 // so opening Team HQ never waits on Windsor.
@@ -21,6 +21,7 @@ const IG_FIELDS = [
   "media_reach",
 ];
 const FB_FIELDS = ["account_name", "post_id", "post_created_time", "post_message", "permalink_url", "post_impressions"];
+const LI_FIELDS = ["account_name", "share_id", "share_created_time", "share_text"];
 
 const str = (row: WindsorRow, key: string) => String(row[key] ?? "").trim();
 const num = (row: WindsorRow, key: string) => {
@@ -66,6 +67,23 @@ function facebookPost(row: WindsorRow): Omit<SocialPost, "slug"> | null {
   };
 }
 
+function linkedinPost(row: WindsorRow): Omit<SocialPost, "slug"> | null {
+  const id = str(row, "share_id");
+  const at = iso(str(row, "share_created_time"));
+  if (!id || !at) return null;
+  return {
+    id: `li:${id}`,
+    platform: "linkedin",
+    at,
+    text: str(row, "share_text").slice(0, 160),
+    url: `https://www.linkedin.com/feed/update/urn:li:share:${id}/`,
+    type: "post",
+    likes: null,
+    comments: null,
+    reach: null,
+  };
+}
+
 /** Fetch the last 60 days of posts from Windsor and save them for Team HQ. */
 export async function refreshSocialPosts() {
   const { data: clients, error } = await createAdminClient().from("clients").select("id, name, slug, windsor_account_name");
@@ -79,6 +97,7 @@ export async function refreshSocialPosts() {
     { connector: "instagram", platform: "instagram", fields: IG_FIELDS, read: instagramPost, preset: "last_60d", timeout: 90_000 },
     // Windsor's Facebook post report is slow, so ask for less and wait longer.
     { connector: "facebook_organic", platform: "facebook", fields: FB_FIELDS, read: facebookPost, preset: "last_30d", timeout: 150_000 },
+    { connector: "linkedin_organic", platform: "linkedin", fields: LI_FIELDS, read: linkedinPost, preset: "last_60d", timeout: 120_000 },
   ] as const;
   const failed = new Set<string>();
   await Promise.all(
@@ -115,7 +134,7 @@ export async function refreshSocialPosts() {
     async () => {
       // A platform Windsor failed on keeps the posts we already had for it.
       for (const old of savedSocialPosts().posts) if (failed.has(old.platform) && !posts.has(old.id)) posts.set(old.id, old);
-      const list = [...posts.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 800);
+      const list = [...posts.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 1500);
       count = list.length;
       saveSocialPosts({ at: new Date().toISOString(), posts: list, unmatched: [...unmatched], errors });
     },

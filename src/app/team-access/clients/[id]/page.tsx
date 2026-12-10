@@ -336,13 +336,13 @@ export default async function ClientPage({ params }: Props) {
         <section id="posts" className="ax-section ax-card">
           <div className="ax-head">
             <h2>Latest posts</h2>
-            <p>Facebook and Instagram, via Windsor</p>
+            <p>Instagram, Facebook and LinkedIn, via Windsor</p>
           </div>
           <ul className="ax-posts">
             {posts.map((p) => (
               <li key={p.id}>
                 <a href={p.url || undefined} target="_blank" rel="noreferrer">
-                  <PlatformIcon platform={p.platform === "instagram" ? "instagram" : "facebook"} />
+                  <PlatformIcon platform={p.platform} />
                   <span className="ax-post-text">
                     <b>{agoFromIso(p.at)}</b> · {p.text || (p.type ? `A ${p.type.replace("_", " ")}` : "No caption")}
                   </span>
