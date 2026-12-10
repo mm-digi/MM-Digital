@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { demoClient, demoMetricRows } from "@/lib/demo-metrics";
 
 export type MetricTotals = {
   sessions: number;
@@ -209,8 +210,9 @@ export async function findClient(slug: string): Promise<{ id: string; name: stri
 }
 
 export async function getClientSnapshot(slug: string): Promise<ClientSnapshot | null> {
-  const supabase = createAdminClient();
-  const client = await findClient(slug);
+  // The App Store reviewer logins see made-up figures, never a real client's.
+  const demo = demoClient(slug);
+  const client = demo ?? (await findClient(slug));
   if (!client) return null;
 
   const to = new Date();
@@ -222,12 +224,16 @@ export async function getClientSnapshot(slug: string): Promise<ClientSnapshot | 
   const monthPrevTo = shiftDays(monthFrom, -1);
   const monthPrevFrom = shiftDays(monthPrevTo, -29);
 
-  const { data: rows } = await supabase
-    .from("daily_metrics")
-    .select("date, source, sessions, spend, clicks, impressions, reach, engagement, conversions, followers, extra, updated_at")
-    .eq("client_id", client.id)
-    .gte("date", iso(monthPrevFrom))
-    .lte("date", iso(to));
+  const rows = demo
+    ? demoMetricRows(slug, iso(monthPrevFrom), iso(to))
+    : (
+        await createAdminClient()
+          .from("daily_metrics")
+          .select("date, source, sessions, spend, clicks, impressions, reach, engagement, conversions, followers, extra, updated_at")
+          .eq("client_id", client.id)
+          .gte("date", iso(monthPrevFrom))
+          .lte("date", iso(to))
+      ).data;
 
   const week = emptyTotals();
   const weekPrev = emptyTotals();

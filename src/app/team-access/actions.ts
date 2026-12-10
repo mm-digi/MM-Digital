@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { STAFF, isStaffSlug, requireStaff } from "@/lib/admin/staff";
+import { getSession } from "@/lib/auth";
 import { lookBackAgain, normaliseMatch, syncMailboxes } from "@/lib/admin/sync";
 import { forgetNotionFeed, londonToday } from "@/lib/admin/data";
 import { canEditClientLights, isClientLight } from "@/lib/client-health";
@@ -334,6 +335,7 @@ export async function resetDisasters(form: FormData) {
 
 /** Spin the Wheel of Responsibility. One spin per task; the server picks, so nobody can re-roll. */
 export async function spinWheel(task: string): Promise<Spin | { error: string }> {
+  if ((await getSession())?.role === "reviewer") return { error: "This is the demo, so the wheel doesn’t spin for real." };
   const session = await requireStaff();
   const clean = task.trim().slice(0, 140);
   if (clean.length < 3) return { error: "What’s the annoying task?" };

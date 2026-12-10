@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { after } from "next/server";
-import { CLIENT_DASHBOARDS } from "@/lib/clients";
+import { CLIENT_DASHBOARDS, DEMO_DASHBOARDS } from "@/lib/clients";
 import { loadDashboard, type ClientSummary, type FollowUp, type UrgentRow } from "@/lib/admin/data";
-import { STAFF, requireStaff } from "@/lib/admin/staff";
+import { STAFF, requireTeamView } from "@/lib/admin/staff";
+import { demoDashboard } from "@/lib/admin/demo";
 import { syncMailboxes } from "@/lib/admin/sync";
 import { agoFromIso, blogMood, daysAgo, emptyLine, ghostTitle, greeting, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
 import { BLOG_LABEL, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra";
@@ -232,13 +233,15 @@ function minutesAgo(iso: string | null) {
 type Fire = { key: string; say: string; why: string; client?: ClientSummary; urgent?: UrgentRow; task?: TaskItem; face: { slug?: string | null; emoji?: string }; red?: boolean };
 
 export default async function TeamHQ({ searchParams }: Props) {
-  const session = await requireStaff("/team-access/");
+  const session = await requireTeamView("/team-access/");
+  // The App Store reviewer's login sees made-up data and can't change anything.
+  const demo = session.demo;
   const params = await searchParams;
   const me = session.staff;
-  const myName = me ? staffName(me) : session.name || "you";
-  const [data, weather] = await Promise.all([loadDashboard(), exeterWeather()]);
+  const myName = me ? staffName(me) : demo ? "App Review team" : session.name || "you";
+  const [data, weather] = await Promise.all([demo ? demoDashboard() : loadDashboard(), exeterWeather()]);
   const fact = factOfTheDay(data.today);
-  after(() => syncMailboxes(15));
+  if (!demo) after(() => syncMailboxes(15));
 
   const byId = new Map(data.clients.map((c) => [c.id, c]));
   const nudges = data.clients
@@ -422,6 +425,11 @@ export default async function TeamHQ({ searchParams }: Props) {
         </div>
       </div>
 
+      {demo && (
+        <p className="ax-banner good">
+          👋 Demo mode. You’re seeing Team HQ with made-up clients and sample data. Buttons work, but nothing you do here is saved.
+        </p>
+      )}
       {params.gmail === "connected" && <p className="ax-banner good">📬 Gmail connected. We’re reading the last 60 days of client emails now, so give it a minute.</p>}
       {params.gmail === "error" && <p className="ax-banner bad">😬 Gmail didn’t connect: {params.reason || "something went wrong"}.</p>}
       {params.imported && (
@@ -963,18 +971,22 @@ export default async function TeamHQ({ searchParams }: Props) {
           <h2>Tools</h2>
         </div>
         <div className="ax-clients">
-          <Link className="ax-client" href="/pixel/">
-            <span className="ax-client-name">👾 Pixel office</span>
-            <p>The 8-bit office. Desks, quests and Frank.</p>
-          </Link>
-          <Link className="ax-client" href="/team-access/academy/">
-            <span className="ax-client-name">🎓 Academy access</span>
-            <p>Give clients every MM Academy course for free.</p>
-          </Link>
+          {!demo && (
+            <>
+              <Link className="ax-client" href="/pixel/">
+                <span className="ax-client-name">👾 Pixel office</span>
+                <p>The 8-bit office. Desks, quests and Frank.</p>
+              </Link>
+              <Link className="ax-client" href="/team-access/academy/">
+                <span className="ax-client-name">🎓 Academy access</span>
+                <p>Give clients every MM Academy course for free.</p>
+              </Link>
+            </>
+          )}
           <details className="ax-client">
             <summary className="ax-client-name">📊 Client analytics dashboards ▾</summary>
             <div style={{ display: "grid", gap: 6 }}>
-              {[...CLIENT_DASHBOARDS]
+              {[...(demo ? DEMO_DASHBOARDS : CLIENT_DASHBOARDS)]
                 .sort((a, b) => a.name.localeCompare(b.name, "en-GB"))
                 .map((d) => (
                   <a key={d.slug} href={`/${d.slug}/`} className="ax-why" style={{ marginTop: 0 }}>

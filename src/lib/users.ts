@@ -2,7 +2,7 @@ export type ClientUser = {
   username: string;
   slug: string;
   passwordHash: string;
-  role?: "staff";
+  role?: "staff" | "reviewer";
 };
 
 export const CLIENT_USERS: ClientUser[] = [
@@ -28,6 +28,11 @@ export const CLIENT_USERS: ClientUser[] = [
   { username: "intentional-dating", slug: "intentional-dating-dashboard", passwordHash: "$2b$12$JVSQ8pDJB.6qFv.k2brwFu8y96lJ6tqK8tsX4BtF5vSohE1w9qL8a" },
   { username: "my-prop-pilot", slug: "my-prop-pilot-dashboard", passwordHash: "$2b$12$2QYRFPnh5FHXf/BJFp3CnuT5Zzdz2B4UVzxDmaqxiXC4xChRdKZv." },
   { username: "pebble-brook-clinic", slug: "pebble-brook-clinic-dashboard", passwordHash: "$2b$12$tqdSowrOmg4GLWg9pGFGz.LaA.6R5zGczG.CkHOb8OJjCb53jcgwq" },
+  // App Store reviewer logins (passwords go in App Store Connect's review notes).
+  // The client one opens a made-up demo dashboard; the staff one sees Team HQ and
+  // the staff client list with made-up demo data only, and can't change anything.
+  { username: "appreview-client", slug: "demo-harbour-lane-bakery", passwordHash: "$2b$12$N5or.hf2DuQlQzXvsgIoCuJVgnz0rhDVGlR5fY1YCrTHcm6dx2KgW" },
+  { username: "appreview-staff", slug: "team-access", role: "reviewer", passwordHash: "$2b$12$9lv4hU1pbDP3vu9FUy8MAeXaXAkI1csqUWq/wSF20lBDWfJCgWdjG" },
   { username: "tash@mm-digi.co.uk", slug: "team-access", role: "staff", passwordHash: "$2b$12$8mS5EJR4vettxIn.yoMNnuPtzGBslUdRsPQaTjOZtNLfwAc7MrqSe" },
   { username: "mariette@mm-digi.co.uk", slug: "team-access", role: "staff", passwordHash: "$2b$12$PgfDi9FfV.ogy31/OEroY.I2ljG6kHak/feJ.d/E1YHvCmxmx7cjS" },
   { username: "maximilian@mm-digi.co.uk", slug: "team-access", role: "staff", passwordHash: "$2b$12$MNufInhrFBayAeKg/tbf3.5xLDv5fpcnknvk9B3oknBFooAL7Erqe" },

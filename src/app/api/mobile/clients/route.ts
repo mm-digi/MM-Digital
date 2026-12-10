@@ -12,6 +12,8 @@ export async function GET(request: Request) {
   if (!session) {
     return corsJson({ error: "Not signed in." }, { status: 401 });
   }
-  const clients = session.role === "staff" ? allDashboards() : [dashboardSummary(session.slug)].filter(Boolean);
-  return corsJson({ staff: session.role === "staff", clients });
+  // The reviewer's staff login gets the staff screen, but only with the demo clients.
+  const staff = session.role === "staff" || session.role === "reviewer";
+  const clients = staff ? allDashboards(session) : [dashboardSummary(session.slug)].filter(Boolean);
+  return corsJson({ staff, clients });
 }

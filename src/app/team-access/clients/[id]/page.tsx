@@ -14,7 +14,8 @@ import {
   type EmailRow,
   type UrgentRow,
 } from "@/lib/admin/data";
-import { STAFF, requireStaff } from "@/lib/admin/staff";
+import { STAFF, requireTeamView } from "@/lib/admin/staff";
+import { demoClientPage } from "@/lib/admin/demo";
 import { agoFromIso, daysAgo, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
 import { addBrandItem, addUrgent, chaseNotNeeded, deleteBrandItem, markCheckedIn, resolveUrgent, setClientLight, snoozeClient, updateClient } from "../../actions";
 import { Submit } from "../../ui";
@@ -30,6 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const robots = { index: false, follow: false };
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { title: "Client", robots };
+  const demo = demoClientPage(id);
+  if (demo) return { title: `${demo.client.name} · Team HQ`, robots };
   const { data } = await createAdminClient().from("admin_clients").select("name").eq("id", id).maybeSingle();
   return { title: data?.name ? `${data.name} · Team HQ` : "Client", robots };
 }
@@ -57,16 +60,11 @@ function ink(hex: string) {
   return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? "#111" : "#fff";
 }
 
-// The newest few emails show; the rest sit behind a drop-down.
-const SHOW_EMAILS = 3;
+type Meeting = { meeting_date: string; start_time: string | null; title: string };
 
-export default async function ClientPage({ params }: Props) {
-  const { id } = await params;
-  const session = await requireStaff(`/team-access/clients/${id}/`);
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+/** Everything one client's page shows, from Supabase, Notion and the brand-kit store. */
+async function loadClient(id: string) {
   const db = createAdminClient();
-  const today = londonToday();
-
   const [clientRes, emailRes, urgentRes, brandRes, mailboxRes, notion, meetingRes] = await Promise.all([
     db.from("admin_clients").select("*").eq("id", id).maybeSingle(),
     db.from("admin_emails").select("*").eq("client_id", id).order("sent_at", { ascending: false }).limit(40),
@@ -77,13 +75,47 @@ export default async function ClientPage({ params }: Props) {
     db.from("admin_meetings").select("meeting_date, start_time, title").eq("client_id", id).order("meeting_date").order("start_time", { nullsFirst: true }),
   ]);
   const client = clientRes.data as AdminClient | null;
-  if (!client) notFound();
-
-  const emails = (emailRes.data ?? []) as EmailRow[];
-  const urgent = (urgentRes.data ?? []) as UrgentRow[];
+  if (!client) return null;
   const brand = (brandRes.data ?? []) as BrandItem[];
+  const files = brand.filter((b) => b.kind === "file" && b.file_path);
+  const signed = new Map<string, string>();
+  if (files.length) {
+    const { data } = await db.storage.from("brand-kits").createSignedUrls(files.map((f) => f.file_path!), 3600);
+    for (const item of data ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+  }
+  return {
+    client,
+    emails: (emailRes.data ?? []) as EmailRow[],
+    urgent: (urgentRes.data ?? []) as UrgentRow[],
+    brand,
+    inboxOf: new Map((mailboxRes.data ?? []).map((m) => [m.staff_slug as string, m.email as string])),
+    notion,
+    ownMeetings: (meetingRes.data ?? []) as Meeting[],
+    signed,
+  };
+}
+
+/** The same, made up, for the App Store reviewer's login. Nothing is read from Supabase or Notion. */
+function demoClient(id: string): Awaited<ReturnType<typeof loadClient>> {
+  const demo = demoClientPage(id);
+  if (!demo) return null;
+  return { ...demo, inboxOf: new Map<string, string>(), signed: new Map<string, string>() };
+}
+
+// The newest few emails show; the rest sit behind a drop-down.
+const SHOW_EMAILS = 3;
+
+export default async function ClientPage({ params }: Props) {
+  const { id } = await params;
+  const session = await requireTeamView(`/team-access/clients/${id}/`);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const today = londonToday();
+  // The App Store reviewer's login only ever sees the made-up demo clients.
+  const loaded = session.demo ? demoClient(id) : await loadClient(id);
+  if (!loaded) notFound();
+  const { client, emails, urgent, brand, inboxOf, notion, ownMeetings, signed } = loaded;
+
   const posts = postsForDashboard(client.dashboard_slug, notion.socials.posts).slice(0, 6);
-  const inboxOf = new Map((mailboxRes.data ?? []).map((m) => [m.staff_slug as string, m.email as string]));
   const lastOut = emails.find((e) => e.direction === "out") ?? null;
   const lastIn = emails.find((e) => e.direction === "in") ?? null;
   const follow = followUpFor(client, lastOut, lastIn, today);
@@ -94,17 +126,11 @@ export default async function ClientPage({ params }: Props) {
 
   const tasks = notion.feed.tasks.filter((t) => t.status !== "done" && taskIsFor(t, client));
   // Meetings live in Team HQ, not Notion.
-  const ownMeetings = (meetingRes.data ?? []) as { meeting_date: string; start_time: string | null; title: string }[];
   const nextMeet = ownMeetings.find((m) => m.meeting_date >= today);
   const lastMet = ownMeetings.filter((m) => m.meeting_date < today).at(-1);
   const todo = [...tasks].sort((a, b) => (a.date || "9").localeCompare(b.date || "9"));
 
   const files = brand.filter((b) => b.kind === "file" && b.file_path);
-  const signed = new Map<string, string>();
-  if (files.length) {
-    const { data } = await db.storage.from("brand-kits").createSignedUrls(files.map((f) => f.file_path!), 3600);
-    for (const item of data ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
-  }
   const colours = brand.filter((b) => b.kind === "colour");
   const fonts = brand.filter((b) => b.kind === "font");
   const links = brand.filter((b) => b.kind === "link");

@@ -202,5 +202,36 @@ export const CLIENT_DASHBOARDS: ClientDashboard[] = [
 export const DASHBOARD_SLUGS = new Set(CLIENT_DASHBOARDS.map((c) => c.slug));
 
 export function getDashboard(slug: string) {
-  return CLIENT_DASHBOARDS.find((c) => c.slug === slug);
+  return CLIENT_DASHBOARDS.find((c) => c.slug === slug) ?? DEMO_DASHBOARDS.find((c) => c.slug === slug);
+}
+
+// Made-up businesses for the App Store reviewer logins. They're kept out of
+// CLIENT_DASHBOARDS so they never show in the real staff lists, syncs or
+// health checks; their figures come from src/lib/demo-metrics.ts, not Supabase.
+export const DEMO_DASHBOARDS: ClientDashboard[] = [
+  {
+    slug: "demo-harbour-lane-bakery",
+    name: "Harbour Lane Bakery",
+    heading: "Harbour Lane Bakery's Analytics Dashboard",
+    reportTitle: "Website, Facebook, Instagram & Facebook Ad Analytics",
+    embedUrl: "",
+  },
+  {
+    slug: "demo-northfield-physio",
+    name: "Northfield Physio",
+    heading: "Northfield Physio's Analytics Dashboard",
+    reportTitle: "Website, Facebook & Instagram Analytics",
+    embedUrl: "",
+  },
+  {
+    slug: "demo-copperleaf-interiors",
+    name: "Copperleaf Interiors",
+    heading: "Copperleaf Interiors' Analytics Dashboard",
+    reportTitle: "Website, Instagram & LinkedIn Analytics",
+    embedUrl: "",
+  },
+];
+
+export function isDemoSlug(slug: string | null | undefined) {
+  return Boolean(slug && DEMO_DASHBOARDS.some((c) => c.slug === slug));
 }

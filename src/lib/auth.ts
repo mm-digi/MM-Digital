@@ -8,7 +8,8 @@ export type Session = {
   username: string;
   slug: string;
   name: string;
-  role?: "staff";
+  /** staff: the MM Digital team. reviewer: the App Store reviewer's staff login, which only ever sees demo data. */
+  role?: "staff" | "reviewer";
 };
 
 export const AUTH_SECRET_VALUE =
@@ -34,7 +35,7 @@ export async function readSessionToken(token: string): Promise<Session | null> {
     const slug = String(payload.slug || "");
     const name = String(payload.name || "");
     if (!username || !slug) return null;
-    const role = payload.role === "staff" ? "staff" : undefined;
+    const role = payload.role === "staff" || payload.role === "reviewer" ? payload.role : undefined;
     return { username, slug, name, role };
   } catch {
     return null;
