@@ -129,6 +129,9 @@ function NudgeItem({ c }: { c: ClientSummary }) {
   );
 }
 
+// How many Socials tiles show on a phone before "Show all".
+const SOCIALS_ON_PHONE = 4;
+
 type SocialRow = {
   id: string;
   name: string;
@@ -832,9 +835,12 @@ export default async function TeamHQ({ searchParams }: Props) {
             {data.socials.at ? "No client posts found in the last 60 days." : "Not checked yet. Press “Check socials now”."}
           </div>
         ) : (
+          <>
+          {/* On phones only the quietest few show; the checkbox (styled as a button) shows the rest. */}
+          <input type="checkbox" id="ax-socials-all" className="ax-socials-toggle" />
           <div className="ax-socials">
-            {socials.map((r) => (
-              <a key={r.id} href={`/team-access/clients/${r.id}/#posts`} className={`ax-social-row${r.quietDays >= 14 ? " is-quiet" : ""}`}>
+            {socials.map((r, i) => (
+              <a key={r.id} href={`/team-access/clients/${r.id}/#posts`} className={`ax-social-row${r.quietDays >= 14 ? " is-quiet" : ""}${i >= SOCIALS_ON_PHONE ? " is-extra" : ""}`}>
                 <b>{r.name}</b>
                 {/* LinkedIn only shows for clients who have a company page posting through Windsor. */}
                 {(["ig", "fb", "li"] as const).filter((k) => k !== "li" || r.li.last).map((k) => {
@@ -857,6 +863,13 @@ export default async function TeamHQ({ searchParams }: Props) {
               </a>
             ))}
           </div>
+          {socials.length > SOCIALS_ON_PHONE && (
+            <label htmlFor="ax-socials-all" className="ax-socials-more">
+              <span className="when-closed">Show all {socials.length} clients ▾</span>
+              <span className="when-open">Show fewer ▴</span>
+            </label>
+          )}
+          </>
         )}
       </section>
 
