@@ -8,6 +8,7 @@ export const CONTACT = {
   phone: "07880601123",
   phoneDisplay: "07880 601123",
   bookCall: "https://mm-digi.co.uk/get-in-touch/#book-a-call",
+  privacy: "https://mm-digi.co.uk/privacy-policy/",
 };
 
 // MM Digital pages (blog posts, case studies) open inside the app, in the
@@ -23,6 +24,11 @@ export function openPage(url: string, back = "Back") {
     toolbarColor: colors.background,
     presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
   });
+}
+
+// Apple asks for the privacy policy to be reachable from inside the app.
+export function openPrivacyPolicy() {
+  return openPage(CONTACT.privacy, "Back");
 }
 
 export function emailUs(subject = "Enquiry from the MM Digital app") {

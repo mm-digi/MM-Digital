@@ -61,6 +61,10 @@ const ACTIONS: { icon: string; label: string; onPress: () => void }[] = [
   { icon: "📞", label: "Call\nus", onPress: () => callUs() },
 ];
 
+// The "Coming soon" MM Academy card is hidden for the App Store review (Apple
+// can flag placeholder sections as unfinished). Set to true to bring it back.
+const SHOW_ACADEMY = false;
+
 export default function ExploreScreen() {
   const insets = useSafeAreaInsets();
   const { token } = useAuth();
@@ -203,6 +207,7 @@ export default function ExploreScreen() {
             </View>
           ) : null}
 
+          {SHOW_ACADEMY ? (
           <View style={[styles.section, styles.pad]}>
             <View style={styles.academy}>
               <Text style={styles.badge}>Coming soon</Text>
@@ -212,6 +217,7 @@ export default function ExploreScreen() {
               </Text>
             </View>
           </View>
+          ) : null}
         </>
       ) : null}
 

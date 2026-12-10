@@ -49,7 +49,7 @@ function Chat({ clientName, insights, onClose }: { clientName: string; insights:
         <Avatar />
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>MM Assistant</Text>
-          <Text style={styles.headerStatus}>● Online</Text>
+          <Text style={styles.headerStatus}>Instant answers from your figures</Text>
         </View>
         <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
           <Text style={styles.close}>Close</Text>
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255,255,255,0.08)",
   },
   headerTitle: { color: colors.text, fontWeight: "700", fontSize: 15 },
-  headerStatus: { color: "#4ade80", fontSize: 12 },
+  headerStatus: { color: colors.textMuted, fontSize: 12 },
   close: { color: colors.textMuted, fontSize: 15 },
   avatar: {
     width: 32,
