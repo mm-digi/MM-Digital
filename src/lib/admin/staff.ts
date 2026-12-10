@@ -20,10 +20,24 @@ export function staffSlugForEmail(email: string): StaffSlug | null {
   return STAFF.find((s) => s.email === email.trim().toLowerCase())?.slug ?? null;
 }
 
-/** The signed-in staff member, or a redirect to the login page. */
+/**
+ * The signed-in staff member, or a redirect to the login page. Every Team HQ
+ * action goes through this, so the App Store reviewer's login (which isn't
+ * staff) can never change anything: it's sent back to /team-access/ instead.
+ */
 export async function requireStaff(back = "/team-access/"): Promise<Session & { staff: StaffSlug | null }> {
   const session = await getSession();
   if (!session) redirect(`/login/?redirect=${encodeURIComponent(back)}`);
   if (session.role !== "staff") redirect(`/${session.slug}/`);
   return { ...session, staff: staffSlugForEmail(session.username) };
+}
+
+/**
+ * For the Team HQ pages only (never the actions): staff, or the App Store
+ * reviewer's login, which is shown made-up demo data instead of the real thing.
+ */
+export async function requireTeamView(back = "/team-access/"): Promise<Session & { staff: StaffSlug | null; demo: boolean }> {
+  const session = await getSession();
+  if (session?.role === "reviewer") return { ...session, staff: null, demo: true };
+  return { ...(await requireStaff(back)), demo: false };
 }

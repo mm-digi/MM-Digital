@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { findClient, type MetricTotals } from "@/lib/metrics/snapshot";
+import { demoClient, demoMetricRows, demoStartDate } from "@/lib/demo-metrics";
 
 // Calendar-month totals for the "Month by month" section of a dashboard.
 // Comparisons are kept fair: the month in progress is compared with the same
@@ -101,9 +102,11 @@ async function loadRows(clientId: string) {
 }
 
 export async function getClientHistory(slug: string): Promise<MonthBlock[] | null> {
-  const client = await findClient(slug);
+  // The App Store reviewer logins see made-up figures, never a real client's.
+  const demo = demoClient(slug);
+  const client = demo ?? (await findClient(slug));
   if (!client) return null;
-  const rows = await loadRows(client.id);
+  const rows = demo ? demoMetricRows(slug, demoStartDate(), new Date().toISOString().slice(0, 10)) : await loadRows(client.id);
   if (!rows.length) return null;
 
   const firstDate = rows[0].date;

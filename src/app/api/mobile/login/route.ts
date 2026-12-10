@@ -30,22 +30,19 @@ export async function POST(request: Request) {
     // Mobile sessions stay signed in for 30 days by default - there's no
     // "keep me signed in" checkbox in the app, re-logging in on a phone
     // every 12 hours is just friction with no real security benefit here.
-    const staff = user.role === "staff";
+    // Staff and the App Store reviewer's staff login both sign in as "MM Digital".
+    const name = user.role ? "MM Digital" : dashboardNameForSlug(user.slug);
     const token = await createSessionToken(
       {
         username: user.username,
         slug: user.slug,
-        name: staff ? "MM Digital" : dashboardNameForSlug(user.slug),
-        ...(staff ? { role: "staff" as const } : {}),
+        name,
+        ...(user.role ? { role: user.role } : {}),
       },
       true
     );
 
-    return corsJson({
-      token,
-      slug: user.slug,
-      name: staff ? "MM Digital" : dashboardNameForSlug(user.slug),
-    });
+    return corsJson({ token, slug: user.slug, name });
   } catch {
     return corsJson({ error: "Could not sign in. Please try again." }, { status: 500 });
   }

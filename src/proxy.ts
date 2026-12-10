@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { createServerClient } from "@supabase/ssr";
-import { DASHBOARD_SLUGS } from "./lib/clients";
+import { DASHBOARD_SLUGS, isDemoSlug } from "./lib/clients";
 import { AUTH_SECRET_VALUE, SESSION_COOKIE } from "./lib/auth";
 
 function secretKey() {
@@ -69,7 +69,7 @@ export async function proxy(request: NextRequest) {
 
   const slug = request.nextUrl.pathname.replace(/^\/+|\/+$/g, "");
   const staffOnly = slug === "team-access" || slug === "pixel" || slug.startsWith("pixel/");
-  if (!staffOnly && !DASHBOARD_SLUGS.has(slug)) return NextResponse.next();
+  if (!staffOnly && !DASHBOARD_SLUGS.has(slug) && !isDemoSlug(slug)) return NextResponse.next();
 
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const key = secretKey();
@@ -82,6 +82,10 @@ export async function proxy(request: NextRequest) {
   try {
     const { payload } = await jwtVerify(token, key);
     const staff = payload.role === "staff";
+    // The App Store reviewer's staff login may open Team HQ (which shows it
+    // demo data) and the demo dashboards, nothing else.
+    const reviewer = payload.role === "reviewer";
+    if (reviewer && (slug === "team-access" || isDemoSlug(slug))) return NextResponse.next();
     if (staffOnly && !staff) {
       const login = new URL("/login/", request.url);
       login.searchParams.set("error", "forbidden");

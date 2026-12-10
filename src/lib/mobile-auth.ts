@@ -1,5 +1,5 @@
 import { readSessionToken, type Session } from "@/lib/auth";
-import { CLIENT_DASHBOARDS, getDashboard } from "@/lib/clients";
+import { CLIENT_DASHBOARDS, DEMO_DASHBOARDS, getDashboard, isDemoSlug } from "@/lib/clients";
 import { readWpPage, splitDashboardHtml } from "@/lib/wp";
 
 // Shared by the /api/mobile/* routes. The app sends its session token as
@@ -12,8 +12,10 @@ export async function bearerSession(request: Request): Promise<Session | null> {
 }
 
 // Which dashboard a request may see. Clients only ever get their own; MM
-// Digital staff can pick any client with ?slug=.
+// Digital staff can pick any client with ?slug=; the App Store reviewer's
+// staff login can only pick the demo clients.
 export function allowedSlug(session: Session, requested: string | null) {
+  if (session.role === "reviewer") return isDemoSlug(requested) ? requested : null;
   if (session.role !== "staff") return session.slug;
   return requested && getDashboard(requested) ? requested : null;
 }
@@ -40,7 +42,9 @@ export function dashboardSummary(slug: string) {
   };
 }
 
-export function allDashboards() {
-  return CLIENT_DASHBOARDS.map((dashboard) => dashboardSummary(dashboard.slug)!)
+/** The App Store reviewer's staff login sees the demo clients instead of the real ones. */
+export function allDashboards(session: Session) {
+  const list = session.role === "reviewer" ? DEMO_DASHBOARDS : CLIENT_DASHBOARDS;
+  return list.map((dashboard) => dashboardSummary(dashboard.slug)!)
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
 }
