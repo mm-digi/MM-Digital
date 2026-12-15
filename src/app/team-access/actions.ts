@@ -280,7 +280,8 @@ export async function addTodo(form: FormData) {
   const session = await requireStaff();
   const title = text(form, "title", 200);
   const assignee = text(form, "assignee_slug");
-  if (!title || !isStaffSlug(assignee)) return;
+  // Max has no Notion tracker, and his to-dos aren't to go in anyone else's.
+  if (!title || !isStaffSlug(assignee) || assignee === "max") return;
   const clientId = orNull(text(form, "client_id"));
   const priority = text(form, "priority");
   let clientNames: string[] = [];

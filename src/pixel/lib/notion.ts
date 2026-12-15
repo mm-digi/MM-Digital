@@ -407,12 +407,11 @@ export function notionPageId(taskId: string) {
 
 const squash = (text: string) => text.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]/g, "");
 
-// Whose tracker a new to-do goes in. Max has no tracker, so his go in Tash's, with him as the assignee.
-const TRACKER_FOR: Record<StaffSlug, string> = {
+// Whose tracker a new to-do goes in. Max has none, so his aren't written to Notion.
+const TRACKER_FOR: Partial<Record<StaffSlug, string>> = {
   tash: OFFICE_TRACKERS[0],
   mariette: OFFICE_TRACKERS[1],
   natasha: OFFICE_TRACKERS[2],
-  max: OFFICE_TRACKERS[0],
 };
 
 export type NewNotionTask = {
@@ -440,6 +439,7 @@ function clientOption(options: string[], names: string[]) {
 /** Add a to-do to the assignee's Notion task tracker. Returns the new page's link. */
 export async function createNotionTask(task: NewNotionTask): Promise<{ id: string; url: string | null }> {
   const databaseId = TRACKER_FOR[task.assignee];
+  if (!databaseId) throw new Error("That person has no Notion task tracker.");
   const database = (await notionFetch(`/databases/${databaseId}`)) as {
     properties?: Record<string, { type?: string; multi_select?: { options?: { name: string }[] }; select?: { options?: { name: string }[] } }>;
   };

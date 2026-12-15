@@ -508,8 +508,8 @@ export default async function TeamHQ({ searchParams }: Props) {
           <form action={addTodo} className="ax-form" style={{ marginTop: 14 }}>
             <input className="ax-input" name="title" required maxLength={200} placeholder="What needs doing? e.g. Send Oriels the December report" />
             <div className="ax-form-2">
-              <select className="ax-select" name="assignee_slug" defaultValue={me ?? "tash"} required>
-                {STAFF.map((s) => (
+              <select className="ax-select" name="assignee_slug" defaultValue={me && me !== "max" ? me : "tash"} required>
+                {STAFF.filter((s) => s.slug !== "max").map((s) => (
                   <option key={s.slug} value={s.slug}>{s.slug === me ? `${s.name} (me)` : s.name}</option>
                 ))}
               </select>
@@ -535,8 +535,8 @@ export default async function TeamHQ({ searchParams }: Props) {
               </label>
             </div>
             <textarea className="ax-textarea" name="detail" maxLength={2000} placeholder="Any details (optional)" style={{ minHeight: 70 }} />
-            <p className="ax-why">It goes straight into their Notion task tracker. Max’s go in Tash’s tracker with him as the assignee.</p>
-            <div><Submit className="ax-btn ax-btn-pink" busy="Writing it in Notion…">✅ Add it</Submit></div>
+            <p className="ax-why">It goes straight into their Notion task tracker.</p>
+            <div><Submit className="ax-btn ax-btn-pink" busy="Writing it in Notion…" close>✅ Add it</Submit></div>
           </form>
         </details>
       </section>
@@ -703,7 +703,7 @@ export default async function TeamHQ({ searchParams }: Props) {
                     <input className="ax-input" type="date" name="due_date" />
                   </label>
                   <textarea className="ax-textarea" name="detail" maxLength={2000} placeholder="Anything else the team should know" style={{ minHeight: 70 }} />
-                  <div><Submit className="ax-btn ax-btn-pink" busy="Raising the alarm…">🔥 Flag it</Submit></div>
+                  <div><Submit className="ax-btn ax-btn-pink" busy="Raising the alarm…" close>🔥 Flag it</Submit></div>
                 </form>
               </details>
             </div>
@@ -828,7 +828,7 @@ export default async function TeamHQ({ searchParams }: Props) {
                     </div>
                   </fieldset>
                   <textarea className="ax-textarea" name="notes" maxLength={2000} placeholder="Notes (optional)" style={{ minHeight: 60 }} />
-                  <div><Submit className="ax-btn ax-btn-pink" busy="Booking…">📅 Add meeting</Submit></div>
+                  <div><Submit className="ax-btn ax-btn-pink" busy="Booking…" close>📅 Add meeting</Submit></div>
                 </form>
               </details>
             ) : (
@@ -1003,7 +1003,7 @@ export default async function TeamHQ({ searchParams }: Props) {
                   <option value="lead">Lead (not signed yet)</option>
                   <option value="paused">Paused</option>
                 </select>
-                <div><Submit className="ax-btn ax-btn-pink" busy="Adding…">Add client 🎉</Submit></div>
+                <div><Submit className="ax-btn ax-btn-pink" busy="Adding…" close>Add client 🎉</Submit></div>
               </form>
             </div>
           </details>
