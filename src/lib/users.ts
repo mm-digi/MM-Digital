@@ -31,8 +31,8 @@ export const CLIENT_USERS: ClientUser[] = [
   // App Store reviewer logins (passwords go in App Store Connect's review notes).
   // The client one opens a made-up demo dashboard; the staff one sees Team HQ and
   // the staff client list with made-up demo data only, and can't change anything.
-  { username: "appreview-client", slug: "demo-harbour-lane-bakery", passwordHash: "$2b$12$N5or.hf2DuQlQzXvsgIoCuJVgnz0rhDVGlR5fY1YCrTHcm6dx2KgW" },
-  { username: "appreview-staff", slug: "team-access", role: "reviewer", passwordHash: "$2b$12$9lv4hU1pbDP3vu9FUy8MAeXaXAkI1csqUWq/wSF20lBDWfJCgWdjG" },
+  { username: "appreview-client", slug: "demo-harbour-lane-bakery", passwordHash: "$2b$12$.QLCrsXKMc3PyPP5y4wGBOM0a0hs.vJIlkxfiSUNSQh6QzE.gl2oC" },
+  { username: "appreview-staff", slug: "team-access", role: "reviewer", passwordHash: "$2b$12$AQyDNbJC1sBk9ke4nydvleyKgMLqndiglcc8VB1mqtaTH9PBF0owm" },
   { username: "tash@mm-digi.co.uk", slug: "team-access", role: "staff", passwordHash: "$2b$12$8mS5EJR4vettxIn.yoMNnuPtzGBslUdRsPQaTjOZtNLfwAc7MrqSe" },
   { username: "mariette@mm-digi.co.uk", slug: "team-access", role: "staff", passwordHash: "$2b$12$PgfDi9FfV.ogy31/OEroY.I2ljG6kHak/feJ.d/E1YHvCmxmx7cjS" },
   { username: "maximilian@mm-digi.co.uk", slug: "team-access", role: "staff", passwordHash: "$2b$12$MNufInhrFBayAeKg/tbf3.5xLDv5fpcnknvk9B3oknBFooAL7Erqe" },
