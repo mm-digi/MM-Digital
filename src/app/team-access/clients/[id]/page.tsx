@@ -415,7 +415,7 @@ export default async function ClientPage({ params }: Props) {
               <input type="hidden" name="kind" value="colour" />
               <input className="ax-input" name="value" required placeholder="#FF808B" style={{ width: 120 }} />
               <input className="ax-input" name="label" placeholder="Name (e.g. Primary pink)" style={{ flex: "1 1 150px", width: "auto" }} />
-              <Submit className="ax-btn ax-btn-sm">＋ Colour</Submit>
+              <Submit className="ax-btn ax-btn-sm" close>＋ Colour</Submit>
             </form>
 
             <p className="ax-eyebrow" style={{ margin: "26px 0 10px" }}>Fonts</p>
@@ -436,7 +436,7 @@ export default async function ClientPage({ params }: Props) {
               <input type="hidden" name="kind" value="font" />
               <input className="ax-input" name="value" required placeholder="Font name" style={{ flex: "1 1 140px", width: "auto" }} />
               <input className="ax-input" name="label" placeholder="Used for (headings)" style={{ flex: "1 1 140px", width: "auto" }} />
-              <Submit className="ax-btn ax-btn-sm">＋ Font</Submit>
+              <Submit className="ax-btn ax-btn-sm" close>＋ Font</Submit>
             </form>
           </div>
 
@@ -487,7 +487,7 @@ export default async function ClientPage({ params }: Props) {
               <input type="hidden" name="kind" value="link" />
               <input className="ax-input" name="value" required placeholder="Canva, Drive, Figma link" style={{ flex: "1 1 160px", width: "auto" }} />
               <input className="ax-input" name="label" placeholder="Label" style={{ flex: "1 1 110px", width: "auto" }} />
-              <Submit className="ax-btn ax-btn-sm">＋ Link</Submit>
+              <Submit className="ax-btn ax-btn-sm" close>＋ Link</Submit>
             </form>
 
             <p className="ax-eyebrow" style={{ margin: "26px 0 10px" }}>Tone & notes</p>
@@ -504,7 +504,7 @@ export default async function ClientPage({ params }: Props) {
               <input type="hidden" name="client_id" value={client.id} />
               <input type="hidden" name="kind" value="note" />
               <textarea className="ax-textarea" name="value" required placeholder="e.g. Friendly, never salesy. Always ‘Waldron’s’ with the apostrophe." style={{ minHeight: 70 }} />
-              <div><Submit className="ax-btn ax-btn-sm">＋ Note</Submit></div>
+              <div><Submit className="ax-btn ax-btn-sm" close>＋ Note</Submit></div>
             </form>
           </div>
         </div>
@@ -581,7 +581,7 @@ export default async function ClientPage({ params }: Props) {
               <input className="ax-input" type="date" name="due_date" />
             </label>
             <textarea className="ax-textarea" name="detail" maxLength={2000} placeholder="Details" style={{ minHeight: 70 }} />
-            <div><Submit className="ax-btn ax-btn-pink" busy="Raising the alarm…">🔥 Flag it</Submit></div>
+            <div><Submit className="ax-btn ax-btn-pink" busy="Raising the alarm…" close>🔥 Flag it</Submit></div>
           </form>
         </section>
       </div>

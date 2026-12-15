@@ -1,12 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
-export function Submit({ children, busy, className = "ax-btn" }: { children: React.ReactNode; busy?: string; className?: string }) {
+/**
+ * The form's button. With `close`, a finished save also empties the form and
+ * folds away the "＋ Add…" panel it sits in, so it doesn't look like it wants more.
+ */
+export function Submit({ children, busy, className = "ax-btn", close = false }: { children: React.ReactNode; busy?: string; className?: string; close?: boolean }) {
   const { pending } = useFormStatus();
+  const button = useRef<HTMLButtonElement>(null);
+  const was = useRef(false);
+  useEffect(() => {
+    if (was.current && !pending && close) {
+      const form = button.current?.form;
+      form?.reset();
+      const panel = form?.closest("details");
+      if (panel) panel.open = false;
+    }
+    was.current = pending;
+  }, [pending, close]);
   return (
-    <button className={className} disabled={pending}>
+    <button ref={button} className={className} disabled={pending}>
       {pending ? busy || "One sec…" : children}
     </button>
   );
