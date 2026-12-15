@@ -28,7 +28,7 @@ export function Submit({ children, busy, className = "ax-btn", close = false }: 
 }
 
 /** Folds an "＋ Add…" panel away without saving, for when it was opened by accident. */
-export function Cancel({ className = "ax-btn ax-btn-quiet" }: { className?: string }) {
+export function Cancel({ className = "ax-btn ax-btn-quiet", label = "Cancel" }: { className?: string; label?: string }) {
   return (
     <button
       type="button"
@@ -40,7 +40,7 @@ export function Cancel({ className = "ax-btn ax-btn-quiet" }: { className?: stri
         if (panel) panel.open = false;
       }}
     >
-      Cancel
+      {label}
     </button>
   );
 }
