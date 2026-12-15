@@ -16,6 +16,8 @@ export type Newsletter = {
   plan: { from: string; perMonth: number | null }[];
   /** Shown under the name, e.g. what the sends are. */
   note?: string;
+  /** Months that are already taken care of, e.g. a daily run that's all scheduled. They count as done. */
+  covered?: { month: string; note: string }[];
   /** One-off setup jobs. Ticked off on the dashboard. */
   setup?: { key: string; label: string }[];
 };
@@ -35,7 +37,14 @@ export const NEWSLETTERS: Newsletter[] = [
     setup: [{ key: "welcome-automation", label: "Welcome email automation for new sign-ups (“opening soon”)" }],
   },
   { key: "rnp", client: "Richard N Philip", owner: "tash", platform: "Mailchimp", plan: [{ from: "2026-01", perMonth: 2 }], note: "A newsletter plus one other email" },
-  { key: "lost-in-hound", client: "Lost In Hound", owner: "tash", platform: "Shopify", plan: [{ from: "2026-01", perMonth: 2 }] },
+  {
+    key: "lost-in-hound",
+    client: "Lost In Hound",
+    owner: "tash",
+    platform: "Shopify",
+    plan: [{ from: "2026-01", perMonth: 2 }],
+    covered: [{ month: "2026-12", note: "One going out every day, 1–31 December. All sorted." }],
+  },
   { key: "oriels", client: "Oriels", owner: "mariette", platform: "Mailchimp", plan: [{ from: "2026-01", perMonth: 2 }] },
   { key: "captrad", client: "Captrad", owner: "natasha", plan: [{ from: "2026-01", perMonth: 2 }] },
   // Starting in January, details to be confirmed.

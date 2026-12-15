@@ -10,6 +10,8 @@ export type NewsletterRow = {
   perMonth: number | null;
   sent: NewsletterSend[];
   state: "done" | "ok" | "behind" | "open";
+  /** Why this month is already taken care of, if it is. */
+  covered: string | null;
 };
 
 /** This month's newsletters, worked out from the list and what's been marked sent. */
@@ -25,11 +27,12 @@ export function newsletterMonth(log: NewsletterLog, today: string) {
     }
     const sent = log.sends.filter((s) => s.newsletter === n.key && monthOf(s.date) === month).sort((a, b) => a.date.localeCompare(b.date));
     const per = plan.perMonth;
-    const state = per == null ? "open" : sent.length >= per ? "done" : sent.length < expectedBy(per, today) ? "behind" : "ok";
-    rows.push({ n, perMonth: per, sent, state });
+    const covered = n.covered?.find((c) => c.month === month)?.note ?? null;
+    const state = covered ? "done" : per == null ? "open" : sent.length >= per ? "done" : sent.length < expectedBy(per, today) ? "behind" : "ok";
+    rows.push({ n, perMonth: per, sent, state, covered });
   }
   const target = rows.reduce((sum, r) => sum + (r.perMonth ?? 0), 0);
-  const out = rows.reduce((sum, r) => sum + (r.perMonth == null ? 0 : Math.min(r.sent.length, r.perMonth)), 0);
+  const out = rows.reduce((sum, r) => sum + (r.perMonth == null ? 0 : r.covered ? r.perMonth : Math.min(r.sent.length, r.perMonth)), 0);
   return { month, rows, later, target, out, left: target - out, behind: rows.filter((r) => r.state === "behind") };
 }
 
@@ -73,6 +76,18 @@ export function NewslettersCard({ log, today, demo }: { log: NewsletterLog; toda
             {rows
               .filter((r) => r.n.owner === owner.slug)
               .map((r) => {
+                if (r.covered) {
+                  return (
+                    <div key={r.n.key} className="ax-nl is-done">
+                      <div className="ax-nl-top">
+                        <b>{r.n.client}</b>
+                        {r.n.platform && <span className="ax-pill mute">{r.n.platform}</span>}
+                        <span className="ax-pill ok">Sorted ✓</span>
+                      </div>
+                      <p className="ax-why">{r.covered}</p>
+                    </div>
+                  );
+                }
                 const empty = r.perMonth == null ? 0 : Math.max(0, r.perMonth - r.sent.length);
                 return (
                   <div key={r.n.key} className={`ax-nl is-${r.state}`}>
