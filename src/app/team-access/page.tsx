@@ -12,7 +12,7 @@ import { RECONNECT_MESSAGE } from "@/lib/admin/secret";
 import type { TaskItem } from "@/pixel/types";
 import { postsForDashboard, type SocialFeed, type SocialPost } from "@/pixel/lib/team-fun";
 import { addClient, addMeeting, addTodo, addUrgent, chaseNotNeeded, deleteMeeting, disconnectGmail, setBlogStatusForm, importFromNotion, checkSocials, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
-import { ClientGrid, Submit, type ClientCard } from "./ui";
+import { Cancel, ClientGrid, Submit, type ClientCard } from "./ui";
 import { TeamCat, type CatLine } from "./cat";
 import { GhostBoard, type Ghost, type Returned } from "./ghosts";
 import { ExcuseGenerator } from "./excuse";
@@ -536,7 +536,7 @@ export default async function TeamHQ({ searchParams }: Props) {
             </div>
             <textarea className="ax-textarea" name="detail" maxLength={2000} placeholder="Any details (optional)" style={{ minHeight: 70 }} />
             <p className="ax-why">It goes straight into their Notion task tracker.</p>
-            <div><Submit className="ax-btn ax-btn-pink" busy="Writing it in Notion…" close>✅ Add it</Submit></div>
+            <div className="ax-row"><Submit className="ax-btn ax-btn-pink" busy="Writing it in Notion…" close>✅ Add it</Submit><Cancel /></div>
           </form>
         </details>
       </section>
@@ -703,7 +703,7 @@ export default async function TeamHQ({ searchParams }: Props) {
                     <input className="ax-input" type="date" name="due_date" />
                   </label>
                   <textarea className="ax-textarea" name="detail" maxLength={2000} placeholder="Anything else the team should know" style={{ minHeight: 70 }} />
-                  <div><Submit className="ax-btn ax-btn-pink" busy="Raising the alarm…" close>🔥 Flag it</Submit></div>
+                  <div className="ax-row"><Submit className="ax-btn ax-btn-pink" busy="Raising the alarm…" close>🔥 Flag it</Submit><Cancel /></div>
                 </form>
               </details>
             </div>
@@ -828,7 +828,7 @@ export default async function TeamHQ({ searchParams }: Props) {
                     </div>
                   </fieldset>
                   <textarea className="ax-textarea" name="notes" maxLength={2000} placeholder="Notes (optional)" style={{ minHeight: 60 }} />
-                  <div><Submit className="ax-btn ax-btn-pink" busy="Booking…" close>📅 Add meeting</Submit></div>
+                  <div className="ax-row"><Submit className="ax-btn ax-btn-pink" busy="Booking…" close>📅 Add meeting</Submit><Cancel /></div>
                 </form>
               </details>
             ) : (

@@ -27,6 +27,24 @@ export function Submit({ children, busy, className = "ax-btn", close = false }: 
   );
 }
 
+/** Folds an "＋ Add…" panel away without saving, for when it was opened by accident. */
+export function Cancel({ className = "ax-btn ax-btn-quiet" }: { className?: string }) {
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={(e) => {
+        const form = e.currentTarget.form;
+        form?.reset();
+        const panel = form?.closest("details");
+        if (panel) panel.open = false;
+      }}
+    >
+      Cancel
+    </button>
+  );
+}
+
 export type ClientCard = {
   id: string;
   name: string;
