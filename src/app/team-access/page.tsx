@@ -11,7 +11,7 @@ import { BLOG_LABEL, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra
 import { RECONNECT_MESSAGE } from "@/lib/admin/secret";
 import type { TaskItem } from "@/pixel/types";
 import { postsForDashboard, type SocialFeed, type SocialPost } from "@/pixel/lib/team-fun";
-import { addClient, addMeeting, addUrgent, chaseNotNeeded, deleteMeeting, disconnectGmail, setBlogStatusForm, importFromNotion, checkSocials, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
+import { addClient, addMeeting, addTodo, addUrgent, chaseNotNeeded, deleteMeeting, disconnectGmail, setBlogStatusForm, importFromNotion, checkSocials, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
 import { ClientGrid, Submit, type ClientCard } from "./ui";
 import { TeamCat, type CatLine } from "./cat";
 import { GhostBoard, type Ghost, type Returned } from "./ghosts";
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 type Props = {
-  searchParams: Promise<{ gmail?: string; reason?: string; imported?: string; created?: string; brand?: string; importError?: string }>;
+  searchParams: Promise<{ gmail?: string; reason?: string; imported?: string; created?: string; brand?: string; importError?: string; todo?: string; todoFor?: string; todoError?: string }>;
 };
 
 function Face({ slug, emoji }: { slug?: string | null; emoji?: string }) {
@@ -476,7 +476,7 @@ export default async function TeamHQ({ searchParams }: Props) {
               <span className="ax-why">{p.items.length ? `${p.items.length} thing${p.items.length === 1 ? "" : "s"} today` : "Clear"}</span>
             </div>
             {p.items.length === 0 ? (
-              <p className="ax-joke">Nothing today. Biscuit?</p>
+              <p className="ax-joke">Nothing today.</p>
             ) : (
               <ul className="ax-today-list">
                 {p.items.slice(0, 5).map((i) => (
@@ -494,6 +494,51 @@ export default async function TeamHQ({ searchParams }: Props) {
             )}
           </div>
         ))}
+      </section>
+
+      <section id="todos" className="ax-card ax-section ax-todo">
+        {params.todo && (
+          <p className="ax-banner good">
+            ✅ “{params.todo}” is on {params.todoFor === "you" ? "your" : `${params.todoFor}’s`} list in Notion. One less thing to remember.
+          </p>
+        )}
+        {params.todoError && <p className="ax-banner bad">😬 Notion didn’t take that to-do: {params.todoError}</p>}
+        <details open={Boolean(params.todoError)}>
+          <summary className="ax-btn ax-btn-sm">＋ Add a to-do</summary>
+          <form action={addTodo} className="ax-form" style={{ marginTop: 14 }}>
+            <input className="ax-input" name="title" required maxLength={200} placeholder="What needs doing? e.g. Send Oriels the December report" />
+            <div className="ax-form-2">
+              <select className="ax-select" name="assignee_slug" defaultValue={me ?? "tash"} required>
+                {STAFF.map((s) => (
+                  <option key={s.slug} value={s.slug}>{s.slug === me ? `${s.name} (me)` : s.name}</option>
+                ))}
+              </select>
+              <select className="ax-select" name="client_id" defaultValue="">
+                <option value="">Which client? (optional)</option>
+                {data.clients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="ax-form-2">
+              <label className="ax-label">
+                Due <small>(optional)</small>
+                <input className="ax-input" type="date" name="due_date" />
+              </label>
+              <label className="ax-label">
+                Priority
+                <select className="ax-select" name="priority" defaultValue="Medium">
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </label>
+            </div>
+            <textarea className="ax-textarea" name="detail" maxLength={2000} placeholder="Any details (optional)" style={{ minHeight: 70 }} />
+            <p className="ax-why">It goes straight into their Notion task tracker. Max’s go in Tash’s tracker with him as the assignee.</p>
+            <div><Submit className="ax-btn ax-btn-pink" busy="Writing it in Notion…">✅ Add it</Submit></div>
+          </form>
+        </details>
       </section>
 
       <div className="ax-fun">

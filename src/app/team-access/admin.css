@@ -356,6 +356,8 @@
 .ax-today-list li { display: grid; grid-template-columns: 20px 1fr; gap: 4px; line-height: 1.35; }
 .ax-today-list li a:hover { color: var(--ax-pink); }
 .ax-today-list li.is-late { color: #ffb3b3; }
+.ax-todo { margin-top: 12px; }
+.ax-todo .ax-banner { margin: 0 0 12px; }
 
 /* Client lights */
 .ax-lights { display: grid; gap: 10px; }
