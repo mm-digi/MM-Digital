@@ -103,6 +103,40 @@ export function postsForDashboard(dashboardSlug: string | null | undefined, post
   return posts.filter((p) => names.has(p.slug));
 }
 
+/** One client newsletter that went out. */
+export type NewsletterSend = { id: string; newsletter: string; date: string; by: string; at: string };
+export type NewsletterLog = { sends: NewsletterSend[]; setupDone: { key: string; by: string; at: string }[] };
+
+export function savedNewsletters(): NewsletterLog {
+  const log = read<Partial<NewsletterLog>>("team_newsletters", {});
+  return {
+    sends: Array.isArray(log.sends) ? log.sends : [],
+    setupDone: Array.isArray(log.setupDone) ? log.setupDone : [],
+  };
+}
+
+/** Mark one as sent. Sends older than about a year are tidied away. */
+export function addNewsletterSend(send: NewsletterSend, today: string) {
+  const log = savedNewsletters();
+  const keepFrom = new Date(Date.parse(`${today}T12:00:00Z`) - 400 * DAY_MS).toISOString().slice(0, 10);
+  write("team_newsletters", { ...log, sends: [send, ...log.sends.filter((s) => s.date >= keepFrom)].slice(0, 1000) });
+}
+
+export function removeNewsletterSend(id: string) {
+  const log = savedNewsletters();
+  write("team_newsletters", { ...log, sends: log.sends.filter((s) => s.id !== id) });
+}
+
+/** Tick a setup job off, or untick it. key is "<newsletter>:<job>". */
+export function toggleNewsletterSetup(key: string, by: string) {
+  const log = savedNewsletters();
+  const had = log.setupDone.some((s) => s.key === key);
+  write("team_newsletters", {
+    ...log,
+    setupDone: had ? log.setupDone.filter((s) => s.key !== key) : [{ key, by, at: new Date().toISOString() }, ...log.setupDone],
+  });
+}
+
 /** Weeks of the weekly meetings that were cancelled. */
 export function savedSkips(): MeetingSkip[] {
   const skips = read<MeetingSkip[]>("team_meeting_skips", []);
