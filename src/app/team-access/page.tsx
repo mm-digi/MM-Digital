@@ -22,6 +22,8 @@ import { ExerciseBreak } from "./exercise";
 import { PlatformIcon } from "./social-icons";
 import { factOfTheDay } from "./facts";
 import { breakSoon, standingMeetings } from "@/lib/admin/standing";
+import { NewslettersCard, newsletterMonth } from "./newsletters";
+import { monthProgress } from "@/lib/admin/newsletters";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -409,6 +411,14 @@ export default async function TeamHQ({ searchParams }: Props) {
     else if (blogDay.days <= 5)
       cat.push({ pose: "clipboard", text: `${plural(left, "blog", "blogs")} still to go, and they go out ${whenDay(blogDay.date, data.today)}. ${blogsLeft.slice(0, 3).map((b) => b.client).join(", ")}${left > 3 ? " and friends" : ""}, I’m looking at you.`, href: "#blogs" });
     else if (blogDay.days <= 14) cat.push({ pose: "stars", text: `Blog day is in ${blogDay.days} days. “Plenty of time,” said every cat right before bath time.`, href: "#blogs" });
+  }
+  if (!demo) {
+    const nl = newsletterMonth(data.newsletters, data.today);
+    const daysLeft = monthProgress(data.today).left;
+    if (nl.target && !nl.left) cat.push({ pose: "hearts", text: `Every newsletter’s gone out this month. I’ve subscribed to all of them. Twice.`, href: "#newsletters" });
+    else if (nl.left && daysLeft <= 7)
+      cat.push({ pose: "clipboard", text: `${plural(nl.left, "newsletter", "newsletters")} still to send and ${plural(daysLeft, "day", "days")} left this month. ${nl.rows.filter((r) => r.state !== "done" && r.perMonth).slice(0, 3).map((r) => r.n.client).join(", ")}, chop chop.`, href: "#newsletters" });
+    else if (nl.behind.length) cat.push({ pose: "stars", text: `${nl.behind.map((r) => r.n.client).slice(0, 2).join(" and ")} ${nl.behind.length === 1 ? "is" : "are"} a newsletter behind. I could write one. It would mostly be about tuna.`, href: "#newsletters" });
   }
   const tomorrow = new Date(Date.parse(`${data.today}T12:00:00Z`) + 86400_000).toISOString().slice(0, 10);
   for (const m of allMeetings.filter((m) => m.date === data.today).slice(0, 2)) {
@@ -971,6 +981,8 @@ export default async function TeamHQ({ searchParams }: Props) {
           </section>
         </div>
       )}
+
+      {!demo && <NewslettersCard log={data.newsletters} today={data.today} demo={demo} />}
 
       <section id="socials" className="ax-card ax-section">
         <div className="ax-head">

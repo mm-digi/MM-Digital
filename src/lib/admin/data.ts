@@ -3,7 +3,7 @@ import { clientLight, type ClientLight } from "@/lib/client-health";
 import { withPixel } from "@/pixel/lib/db";
 import { loadNotion } from "@/pixel/lib/notion";
 import { savedClientLights, savedLightNotes } from "@/pixel/lib/lights";
-import { savedDisasters, savedSkips, savedSocialPosts, savedSpins, type DisasterLog, type MeetingSkip, type SocialFeed, type Spin } from "@/pixel/lib/team-fun";
+import { savedDisasters, savedNewsletters, savedSkips, savedSocialPosts, savedSpins, type DisasterLog, type MeetingSkip, type NewsletterLog, type SocialFeed, type Spin } from "@/pixel/lib/team-fun";
 import type { TaskItem } from "@/pixel/types";
 import { loadBlogs, type BlogRow } from "@/lib/admin/notion-extra";
 
@@ -119,6 +119,7 @@ type Feed = {
   spins: Spin[];
   skips: MeetingSkip[];
   socials: SocialFeed;
+  newsletters: NewsletterLog;
 };
 
 // Opening the Pixel office store takes a few seconds, so keep the answer briefly.
@@ -160,6 +161,7 @@ async function readTrackers(today: string): Promise<Feed> {
       const spins = savedSpins();
       const skips = savedSkips();
       const socials = savedSocialPosts();
+      const newsletters = savedNewsletters();
       const byPage = new Map<string, TaskItem>();
       for (const task of notion.tasks ?? []) {
         const key = task.id.split(":").slice(0, 2).join(":");
@@ -176,6 +178,7 @@ async function readTrackers(today: string): Promise<Feed> {
         spins,
         skips,
         socials,
+        newsletters,
       };
     });
   } catch (error) {
@@ -187,6 +190,7 @@ async function readTrackers(today: string): Promise<Feed> {
       spins: [],
       skips: [],
       socials: { at: null, posts: [], unmatched: [], errors: [] },
+      newsletters: { sends: [], setupDone: [] },
     };
   }
 }
@@ -279,6 +283,7 @@ export async function loadDashboard() {
     spins: notion.spins,
     meetingSkips: notion.skips,
     socials: notion.socials,
+    newsletters: notion.newsletters,
     teamMeetings,
     /** False until migration 006 has been run in Supabase. */
     teamMeetingsReady: !teamMeetingsResult.error,

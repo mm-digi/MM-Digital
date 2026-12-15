@@ -14,7 +14,8 @@ import { DASHBOARD_SLUGS } from "@/lib/clients";
 import { withPixel } from "@/pixel/lib/db";
 import { createNotionTask, forgetNotionCache } from "@/pixel/lib/notion";
 import { saveClientLight, saveLightNote } from "@/pixel/lib/lights";
-import { logDisaster, saveSpin, savedSpins, toggleSkip, type Spin } from "@/pixel/lib/team-fun";
+import { addNewsletterSend, logDisaster, removeNewsletterSend, saveSpin, savedSpins, toggleNewsletterSetup, toggleSkip, type Spin } from "@/pixel/lib/team-fun";
+import { NEWSLETTERS } from "@/lib/admin/newsletters";
 import { importNotionClients } from "@/lib/admin/notion-import";
 import { refreshSocialPosts } from "@/lib/admin/socials";
 import { BLOG_STATUSES, setBlogStatus, type BlogStatus } from "@/lib/admin/notion-extra";
@@ -350,6 +351,43 @@ export async function toggleWeeklyMeeting(form: FormData) {
       toggleSkip({ key, date: match[2], by: session.staff ?? session.username, at: new Date().toISOString(), reason: text(form, "reason", 200) }, londonToday()),
     { persist: true },
   );
+  forgetNotionFeed();
+  revalidatePath("/team-access/", "layout");
+}
+
+/** Mark a client newsletter as sent (today, or the day picked). */
+export async function markNewsletterSent(form: FormData) {
+  const session = await requireStaff();
+  const newsletter = text(form, "newsletter", 60);
+  if (!NEWSLETTERS.some((n) => n.key === newsletter)) return;
+  const today = londonToday();
+  const picked = text(form, "date", 10);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(picked) && picked <= today ? picked : today;
+  await withPixel(
+    async () => addNewsletterSend({ id: crypto.randomUUID(), newsletter, date, by: session.staff ?? session.username, at: new Date().toISOString() }, today),
+    { persist: true },
+  );
+  forgetNotionFeed();
+  revalidatePath("/team-access/", "layout");
+}
+
+/** Take back a newsletter marked sent by mistake. */
+export async function unmarkNewsletterSent(form: FormData) {
+  await requireStaff();
+  const id = text(form, "id", 60);
+  if (!id) return;
+  await withPixel(async () => removeNewsletterSend(id), { persist: true });
+  forgetNotionFeed();
+  revalidatePath("/team-access/", "layout");
+}
+
+/** Tick off (or untick) a newsletter setup job, like a welcome automation. */
+export async function toggleNewsletterJob(form: FormData) {
+  const session = await requireStaff();
+  const key = text(form, "key", 120);
+  const [nl, job] = key.split(":");
+  if (!NEWSLETTERS.some((n) => n.key === nl && n.setup?.some((s) => s.key === job))) return;
+  await withPixel(async () => toggleNewsletterSetup(key, session.staff ?? session.username), { persist: true });
   forgetNotionFeed();
   revalidatePath("/team-access/", "layout");
 }
