@@ -8,12 +8,13 @@ import { STAFF, STAFF_NAME, isStaffSlug, requireStaff } from "@/lib/admin/staff"
 import { getSession } from "@/lib/auth";
 import { lookBackAgain, normaliseMatch, syncMailboxes } from "@/lib/admin/sync";
 import { forgetNotionFeed, londonToday } from "@/lib/admin/data";
+import { STANDING } from "@/lib/admin/standing";
 import { canEditClientLights, isClientLight } from "@/lib/client-health";
 import { DASHBOARD_SLUGS } from "@/lib/clients";
 import { withPixel } from "@/pixel/lib/db";
 import { createNotionTask, forgetNotionCache } from "@/pixel/lib/notion";
 import { saveClientLight, saveLightNote } from "@/pixel/lib/lights";
-import { logDisaster, saveSpin, savedSpins, type Spin } from "@/pixel/lib/team-fun";
+import { logDisaster, saveSpin, savedSpins, toggleSkip, type Spin } from "@/pixel/lib/team-fun";
 import { importNotionClients } from "@/lib/admin/notion-import";
 import { refreshSocialPosts } from "@/lib/admin/socials";
 import { BLOG_STATUSES, setBlogStatus, type BlogStatus } from "@/lib/admin/notion-extra";
@@ -336,6 +337,50 @@ export async function addMeeting(form: FormData) {
     });
   if (error) throw new Error(/admin_meetings/.test(error.message) ? "Meetings need a one-off database setup first." : error.message);
   refresh(clientId ?? undefined);
+}
+
+/** Cancel one week of a weekly meeting (it stays on the dashboard, marked cancelled), or undo that. */
+export async function toggleWeeklyMeeting(form: FormData) {
+  const session = await requireStaff();
+  const key = text(form, "key", 80);
+  const match = /^(.+)-(\d{4}-\d{2}-\d{2})$/.exec(key);
+  if (!match || !STANDING.some((m) => m.key === match[1])) return;
+  await withPixel(
+    async () =>
+      toggleSkip({ key, date: match[2], by: session.staff ?? session.username, at: new Date().toISOString(), reason: text(form, "reason", 200) }, londonToday()),
+    { persist: true },
+  );
+  forgetNotionFeed();
+  revalidatePath("/team-access/", "layout");
+}
+
+/** Change one of the team's own meetings. */
+export async function updateMeeting(form: FormData) {
+  await requireStaff();
+  const id = text(form, "id");
+  const title = text(form, "title", 200);
+  const date = isoDate(text(form, "meeting_date"));
+  if (!id || !title || !date) return;
+  const time = text(form, "start_time", 5);
+  const clientId = orNull(text(form, "client_id"));
+  const attendees = form.getAll("attendees").map(String).filter(isStaffSlug);
+  const db = createAdminClient();
+  const { data: before } = await db.from("admin_meetings").select("client_id").eq("id", id).maybeSingle();
+  const { error } = await db
+    .from("admin_meetings")
+    .update({
+      title,
+      client_id: clientId,
+      meeting_date: date,
+      start_time: /^\d{2}:\d{2}$/.test(time) ? time : null,
+      location: text(form, "location", 300),
+      attendees: [...new Set(attendees)],
+      notes: text(form, "notes", 2000),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  refresh(clientId ?? undefined);
+  if (before?.client_id && before.client_id !== clientId) refresh(before.client_id);
 }
 
 export async function deleteMeeting(form: FormData) {

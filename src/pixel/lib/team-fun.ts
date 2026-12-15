@@ -7,6 +7,8 @@ import { sqlOne, sqlRun } from "./db";
 export type Disaster = { at: string; what: string; by: string };
 export type DisasterLog = { last: Disaster | null; history: Disaster[]; recordDays: number };
 export type Spin = { id: string; at: string; task: string; by: string; who: string };
+/** One week of a weekly meeting called off. key is the occurrence, e.g. "oriels-weekly-2026-12-16". */
+export type MeetingSkip = { key: string; date: string; by: string; at: string; reason: string };
 
 const DAY_MS = 86_400_000;
 
@@ -99,4 +101,19 @@ export function postsForDashboard(dashboardSlug: string | null | undefined, post
   if (!dashboardSlug) return [];
   const names = new Set([dashboardSlug, dashboardSlug.replace(/-dashboard$/, ""), dashboardSlug.replace(/-2$/, "")]);
   return posts.filter((p) => names.has(p.slug));
+}
+
+/** Weeks of the weekly meetings that were cancelled. */
+export function savedSkips(): MeetingSkip[] {
+  const skips = read<MeetingSkip[]>("team_meeting_skips", []);
+  return Array.isArray(skips) ? skips : [];
+}
+
+/** Cancel that week, or put it back if it was already cancelled. Old weeks are tidied away. */
+export function toggleSkip(skip: MeetingSkip, today: string) {
+  const keepFrom = new Date(Date.parse(`${today}T12:00:00Z`) - 30 * DAY_MS).toISOString().slice(0, 10);
+  const rest = savedSkips().filter((s) => s.date >= keepFrom);
+  const had = rest.some((s) => s.key === skip.key);
+  write("team_meeting_skips", (had ? rest.filter((s) => s.key !== skip.key) : [skip, ...rest]).slice(0, 300));
+  return !had;
 }

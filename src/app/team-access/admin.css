@@ -343,7 +343,8 @@
 .ax-blogs { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 .ax-blog b { white-space: normal; line-height: 1.25; }
 .ax-side .ax-meet { flex-wrap: wrap; gap: 8px; }
-.ax-side .ax-meet > span:last-child { flex: 1 1 100%; }
+.ax-side .ax-meet > span:not(.ax-time):not(.ax-faces) { flex: 1 1 100%; }
+.ax-side .ax-meet > form { margin-left: 0 !important; }
 .ax-inboxes-card { margin-top: 18px; }
 
 /* Today, person by person */
@@ -523,3 +524,32 @@
   .ax-socials-toggle:checked ~ .ax-socials-more .when-open { display: inline; }
   .ax-socials-toggle:focus-visible ~ .ax-socials-more { outline: 2px solid var(--ax-pink); outline-offset: 2px; }
 }
+
+/* Editing one of the team's own meetings */
+.ax-meet-edit { margin: -2px 0 6px; }
+.ax-meet-edit > summary { list-style: none; cursor: pointer; display: inline-block; font-size: 13px; opacity: 0.7; }
+.ax-meet-edit > summary::-webkit-details-marker { display: none; }
+.ax-meet-edit > summary:hover { opacity: 1; color: var(--ax-pink); }
+.ax-meet-edit[open] > summary { opacity: 1; }
+
+/* A week of a weekly meeting that was called off */
+.ax-meet-own.is-cancelled .ax-meet { opacity: 0.55; }
+.ax-meet-own.is-cancelled .ax-meet b { text-decoration: line-through; }
+.ax .ax-cancelled-note { margin: -2px 0 8px; font-size: 13px; color: #ffb3b3; }
+
+/* Meetings, full width: the days run across, one column each, scrolling sideways */
+.ax-meetings .ax-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
+.ax-meetings .ax-day { display: block; padding: 12px; border: 1px solid var(--ax-line); border-radius: 14px; background: var(--ax-card-2); scroll-snap-align: start; }
+.ax-meetings .ax-day:first-child { padding-top: 12px; border-top: 1px solid var(--ax-line); }
+.ax-meetings .ax-day-name { margin-bottom: 8px; }
+.ax-meetings .ax-meet { flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 0 4px; border-top: 1px solid var(--ax-line); }
+.ax-meetings .ax-day-name + div > :first-child .ax-meet,
+.ax-meetings .ax-day-name + div > .ax-meet:first-child { border-top: 0; padding-top: 0; }
+.ax-meetings .ax-meet > span:not(.ax-time):not(.ax-faces) { flex: 1 1 100%; font-size: 14px; }
+.ax-meetings .ax-meet > form { margin-left: 0 !important; }
+.ax-meetings .ax-meet-edit, .ax-meetings .ax-cancelled-note { margin: 0 0 6px; }
+
+/* Hall of Silence and Overdue side by side when there are no blogs to sit beside */
+.ax-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; align-items: start; }
+.ax-pair .ax-section { margin-top: 0; }
+@media (max-width: 1000px) { .ax-pair { grid-template-columns: 1fr; } }

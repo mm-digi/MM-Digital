@@ -256,6 +256,7 @@ function notionFeed(today: string) {
       recordDays: 41,
     },
     spins: [{ id: "demo-spin-1", at: at(3, 16), task: "Tidy the shared Drive", by: "max", who: "natasha" }],
+    skips: [],
     socials: { at: at(0, 7), posts, unmatched: [], errors: [] },
   } satisfies Awaited<ReturnType<typeof loadNotionFeed>>;
 }
@@ -289,6 +290,7 @@ export function demoDashboard(): Awaited<ReturnType<typeof loadDashboard>> {
     blogs: notion.feed.blogs,
     disasters: notion.disasters,
     spins: notion.spins,
+    meetingSkips: notion.skips,
     socials: notion.socials,
     teamMeetings,
     teamMeetingsReady: true,

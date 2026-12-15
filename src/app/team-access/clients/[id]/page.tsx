@@ -19,6 +19,7 @@ import { demoClientPage } from "@/lib/admin/demo";
 import { agoFromIso, daysAgo, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
 import { addBrandItem, addUrgent, chaseNotNeeded, deleteBrandItem, markCheckedIn, resolveUrgent, setClientLight, snoozeClient, updateClient } from "../../actions";
 import { Submit } from "../../ui";
+import { nextStandingFor } from "@/lib/admin/standing";
 import { BrandUpload } from "./brand-upload";
 import { ExcuseGenerator } from "../../excuse";
 import { postsForDashboard } from "@/pixel/lib/team-fun";
@@ -126,7 +127,13 @@ export default async function ClientPage({ params }: Props) {
 
   const tasks = notion.feed.tasks.filter((t) => t.status !== "done" && taskIsFor(t, client));
   // Meetings live in Team HQ, not Notion.
-  const nextMeet = ownMeetings.find((m) => m.meeting_date >= today);
+  const booked = ownMeetings.find((m) => m.meeting_date >= today);
+  const weekly = nextStandingFor(client.name, today, new Set(notion.skips.map((k) => k.key)));
+  // Whichever comes first: a meeting booked in Team HQ or the client's weekly call.
+  const nextMeet =
+    weekly && (!booked || `${weekly.date}${weekly.time}` < `${booked.meeting_date}${booked.start_time ?? ""}`)
+      ? { meeting_date: weekly.date, start_time: weekly.time, title: weekly.standing.title }
+      : booked;
   const lastMet = ownMeetings.filter((m) => m.meeting_date < today).at(-1);
   const todo = [...tasks].sort((a, b) => (a.date || "9").localeCompare(b.date || "9"));
 
