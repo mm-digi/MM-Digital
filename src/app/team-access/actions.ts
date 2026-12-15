@@ -4,13 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { STAFF, isStaffSlug, requireStaff } from "@/lib/admin/staff";
+import { STAFF, STAFF_NAME, isStaffSlug, requireStaff } from "@/lib/admin/staff";
 import { getSession } from "@/lib/auth";
 import { lookBackAgain, normaliseMatch, syncMailboxes } from "@/lib/admin/sync";
 import { forgetNotionFeed, londonToday } from "@/lib/admin/data";
 import { canEditClientLights, isClientLight } from "@/lib/client-health";
 import { DASHBOARD_SLUGS } from "@/lib/clients";
 import { withPixel } from "@/pixel/lib/db";
+import { createNotionTask, forgetNotionCache } from "@/pixel/lib/notion";
 import { saveClientLight, saveLightNote } from "@/pixel/lib/lights";
 import { logDisaster, saveSpin, savedSpins, type Spin } from "@/pixel/lib/team-fun";
 import { importNotionClients } from "@/lib/admin/notion-import";
@@ -270,6 +271,45 @@ export async function setBlogStatusForm(form: FormData) {
   await setBlogStatus(orNull(text(form, "id")), client, status, blogDate, londonToday());
   forgetNotionFeed();
   revalidatePath("/team-access/");
+}
+
+const PRIORITIES = ["High", "Medium", "Low"] as const;
+
+/** Add a to-do from Team HQ. It's written straight into the person's Notion tracker. */
+export async function addTodo(form: FormData) {
+  const session = await requireStaff();
+  const title = text(form, "title", 200);
+  const assignee = text(form, "assignee_slug");
+  if (!title || !isStaffSlug(assignee)) return;
+  const clientId = orNull(text(form, "client_id"));
+  const priority = text(form, "priority");
+  let clientNames: string[] = [];
+  if (clientId) {
+    const { data } = await createAdminClient().from("admin_clients").select("name, notion_name").eq("id", clientId).single();
+    if (data) clientNames = [data.notion_name ?? "", data.name].filter(Boolean);
+  }
+  let query: string;
+  try {
+    await createNotionTask({
+      title,
+      assignee,
+      clientNames,
+      due: isoDate(text(form, "due_date")),
+      priority: (PRIORITIES as readonly string[]).includes(priority) ? (priority as (typeof PRIORITIES)[number]) : null,
+      description: text(form, "detail", 2000),
+    });
+    try {
+      await withPixel(async () => forgetNotionCache(), { persist: true });
+    } catch {
+      // The office copy catches up on its own within a couple of minutes.
+    }
+    forgetNotionFeed();
+    query = new URLSearchParams({ todo: title, todoFor: assignee === session.staff ? "you" : STAFF_NAME[assignee] }).toString();
+  } catch (error) {
+    query = new URLSearchParams({ todoError: error instanceof Error ? error.message : "Notion didn’t take it." }).toString();
+  }
+  refresh(clientId ?? undefined);
+  redirect(`/team-access/?${query}#todos`);
 }
 
 /** Add one of the team's own meetings (kept in Team HQ, not Notion). */

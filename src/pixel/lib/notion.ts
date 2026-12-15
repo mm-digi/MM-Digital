@@ -405,6 +405,74 @@ export function notionPageId(taskId: string) {
   return match?.[1] ?? null;
 }
 
+const squash = (text: string) => text.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]/g, "");
+
+// Whose tracker a new to-do goes in. Max has no tracker, so his go in Tash's, with him as the assignee.
+const TRACKER_FOR: Record<StaffSlug, string> = {
+  tash: OFFICE_TRACKERS[0],
+  mariette: OFFICE_TRACKERS[1],
+  natasha: OFFICE_TRACKERS[2],
+  max: OFFICE_TRACKERS[0],
+};
+
+export type NewNotionTask = {
+  title: string;
+  assignee: StaffSlug;
+  clientNames: string[];
+  due: string | null;
+  priority: "High" | "Medium" | "Low" | null;
+  description: string;
+};
+
+/** Pick the tracker's own spelling of a client ("My PropPilot" vs "My Prop Pilot"), or fall back to the first name given. */
+function clientOption(options: string[], names: string[]) {
+  const wanted = names.map(squash).filter((n) => n.length >= 3);
+  if (!wanted.length) return null;
+  const exact = options.find((o) => wanted.includes(squash(o)));
+  if (exact) return exact;
+  const close = options.find((o) => {
+    const s = squash(o);
+    return s.length >= 3 && wanted.some((w) => s.includes(w) || w.includes(s));
+  });
+  return close ?? names.find((n) => n.trim())?.trim() ?? null;
+}
+
+/** Add a to-do to the assignee's Notion task tracker. Returns the new page's link. */
+export async function createNotionTask(task: NewNotionTask): Promise<{ id: string; url: string | null }> {
+  const databaseId = TRACKER_FOR[task.assignee];
+  const database = (await notionFetch(`/databases/${databaseId}`)) as {
+    properties?: Record<string, { type?: string; multi_select?: { options?: { name: string }[] }; select?: { options?: { name: string }[] } }>;
+  };
+  const props = database.properties ?? {};
+  const properties: Record<string, unknown> = {
+    "Task name": { title: [{ text: { content: task.title.slice(0, 2000) } }] },
+  };
+  if (props.Status?.type === "status") properties.Status = { status: { name: "Not started" } };
+  if (task.due && props["Due date"]?.type === "date") properties["Due date"] = { date: { start: task.due } };
+  if (task.priority && props.Priority?.type === "select") properties.Priority = { select: { name: task.priority } };
+  if (task.description && props.Description?.type === "rich_text") {
+    properties.Description = { rich_text: [{ text: { content: task.description.slice(0, 2000) } }] };
+  }
+  const person = NOTION_PEOPLE.find((p) => p.slug === task.assignee);
+  if (person && props.Assignee?.type === "people") properties.Assignee = { people: [{ id: person.id }] };
+  if (task.clientNames.length && props.Client) {
+    const options = (props.Client.multi_select?.options ?? props.Client.select?.options ?? []).map((o) => o.name);
+    const name = clientOption(options, task.clientNames);
+    if (name && props.Client.type === "multi_select") properties.Client = { multi_select: [{ name }] };
+    if (name && props.Client.type === "select") properties.Client = { select: { name } };
+  }
+  const page = (await notionFetch("/pages", {
+    method: "POST",
+    body: JSON.stringify({ parent: { database_id: databaseId }, properties }),
+  })) as { id?: string; url?: string };
+  return { id: String(page.id ?? ""), url: page.url ?? null };
+}
+
+/** Make the next load ask Notion again. Run inside withPixel. */
+export function forgetNotionCache() {
+  sqlRun("delete from settings where key = 'notion_cache_at'");
+}
+
 export async function markNotionDone(pageId: string) {
   const mapping = officeMapping();
   const statusProp = mapping.statusProp || "Status";
