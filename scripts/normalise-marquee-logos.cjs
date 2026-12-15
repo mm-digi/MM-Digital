@@ -15,7 +15,6 @@ const logos = {
   "auric-performance": "media/ap.webp",
   bastion: "logos/Bastion.png",
   bfb: "media/bfb.webp",
-  brs: "media/brs.webp",
   captrad: "logos/Captrad.png",
   "evolution-padel": "media/ep.webp",
   "lost-in-hound": "media/lost-in-hound-2.webp",
