@@ -574,6 +574,9 @@
 button.ax-nl-slot.is-sent { border: 1px solid transparent; color: var(--ax-green); background: rgba(111, 214, 162, 0.12); cursor: pointer; }
 button.ax-nl-slot.is-sent:hover:not(:disabled) { color: var(--ax-red); background: rgba(255, 107, 107, 0.12); text-decoration: line-through; }
 .ax-nl-mark { display: flex; gap: 6px; align-items: center; }
+.ax-nl-slot.is-waiting { border: 1px dashed var(--ax-pink); color: var(--ax-pink); width: auto; padding: 0 8px; }
+.ax-nl-slot.is-waiting.is-stale { border-color: var(--ax-red); color: var(--ax-red); }
+.ax-nl-waiting { flex-wrap: wrap; }
 .ax-nl-mark .ax-btn-sm { padding: 5px 12px; font-size: 13px; white-space: nowrap; }
 .ax-nl-date { width: auto; flex: 1 1 auto; min-width: 0; padding: 5px 8px !important; font-size: 13px !important; color-scheme: dark; }
 .ax-nl-job { display: flex; gap: 6px; text-align: left; width: 100%; font: inherit; font-size: 13px; color: var(--ax-amber); background: rgba(246, 195, 91, 0.08); border: 1px solid rgba(246, 195, 91, 0.25); border-radius: 10px; padding: 6px 10px; cursor: pointer; }

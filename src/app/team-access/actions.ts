@@ -14,7 +14,7 @@ import { DASHBOARD_SLUGS } from "@/lib/clients";
 import { withPixel } from "@/pixel/lib/db";
 import { createNotionTask, forgetNotionCache } from "@/pixel/lib/notion";
 import { saveClientLight, saveLightNote } from "@/pixel/lib/lights";
-import { addNewsletterSend, logDisaster, removeNewsletterSend, saveSpin, savedSpins, saveMeetingChange, toggleNewsletterSetup, toggleSkip, type Spin } from "@/pixel/lib/team-fun";
+import { addNewsletterSend, addNewsletterWaiting, logDisaster, removeNewsletterSend, removeNewsletterWaiting, saveSpin, savedSpins, saveMeetingChange, toggleNewsletterSetup, toggleSkip, type Spin } from "@/pixel/lib/team-fun";
 import { NEWSLETTERS } from "@/lib/admin/newsletters";
 import { importNotionClients } from "@/lib/admin/notion-import";
 import { refreshSocialPosts } from "@/lib/admin/socials";
@@ -408,6 +408,39 @@ export async function markNewsletterSent(form: FormData) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(picked) && picked <= today ? picked : today;
   await withPixel(
     async () => addNewsletterSend({ id: crypto.randomUUID(), newsletter, date, by: session.staff ?? session.username, at: new Date().toISOString() }, today),
+    { persist: true },
+  );
+  forgetNotionFeed();
+  revalidatePath("/team-access/", "layout");
+}
+
+/** The newsletter's gone to the client to look over: it waits for their OK. */
+export async function markNewsletterWaiting(form: FormData) {
+  const session = await requireStaff();
+  const newsletter = text(form, "newsletter", 60);
+  if (!NEWSLETTERS.some((n) => n.key === newsletter)) return;
+  await withPixel(
+    async () => addNewsletterWaiting({ id: crypto.randomUUID(), newsletter, since: londonToday(), by: session.staff ?? session.username, at: new Date().toISOString() }),
+    { persist: true },
+  );
+  forgetNotionFeed();
+  revalidatePath("/team-access/", "layout");
+}
+
+/** The client said yes ("approve", and it counts as sent today) or it's not happening ("drop"). */
+export async function settleNewsletterWaiting(form: FormData) {
+  const session = await requireStaff();
+  const id = text(form, "id", 60);
+  const how = text(form, "how", 10);
+  if (!id) return;
+  const today = londonToday();
+  await withPixel(
+    async () => {
+      const item = removeNewsletterWaiting(id);
+      if (item && how === "approve") {
+        addNewsletterSend({ id: crypto.randomUUID(), newsletter: item.newsletter, date: today, by: session.staff ?? session.username, at: new Date().toISOString() }, today);
+      }
+    },
     { persist: true },
   );
   forgetNotionFeed();

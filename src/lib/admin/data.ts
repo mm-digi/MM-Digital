@@ -195,7 +195,7 @@ async function readTrackers(today: string): Promise<Feed> {
       skips: [],
       meetingChanges: [],
       socials: { at: null, posts: [], unmatched: [], errors: [] },
-      newsletters: { sends: [], setupDone: [] },
+      newsletters: { sends: [], waiting: [], setupDone: [] },
     };
   }
 }
