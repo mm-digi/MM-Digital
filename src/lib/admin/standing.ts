@@ -51,39 +51,87 @@ export function breakSoon(today: string, days = 14) {
   return TIME_OFF.find((off) => off.to >= today && off.from <= horizon) ?? null;
 }
 
+/**
+ * A change to a weekly meeting made on the dashboard. key is either the meeting
+ * ("oriels-weekly", every week from now) or one week of it ("oriels-weekly-2026-12-16").
+ * Only the fields set replace the usual ones.
+ */
+export type MeetingChange = {
+  key: string;
+  /** Every-week changes start from this date. */
+  from?: string;
+  faces?: string[];
+  /** People who aren't on the team, e.g. "Josh from Oriels". */
+  guests?: string;
+  time?: string;
+  end?: string;
+  where?: string;
+  note?: string;
+  by: string;
+  at: string;
+};
+
 export type StandingMeet = {
   key: string;
   date: string;
   time: string;
+  end: string;
   title: string;
   with: string;
   faces: string[];
+  /** Staff coming who don't usually. */
+  extra: string[];
+  guests: string;
   where: string;
   notes: string;
+  /** The week's own change, if it has one. */
+  changed: MeetingChange | null;
+  /** The every-week change, if there is one. */
+  series: MeetingChange | null;
   standing: Standing;
 };
 
-/** The next `count` real (not on a break) dates of each standing meeting, from today. */
-export function standingMeetings(today: string, count = 2, only?: (m: Standing) => boolean): StandingMeet[] {
+const nameOf = (f: string) => f[0].toUpperCase() + f.slice(1);
+
+/** The next `count` real (not on a break) dates of each standing meeting, from today, with any changes made on the dashboard. */
+export function standingMeetings(today: string, count = 2, only?: (m: Standing) => boolean, changes: MeetingChange[] = []): StandingMeet[] {
   const start = new Date(`${today}T12:00:00Z`);
+  const changeOf = new Map(changes.map((c) => [c.key, c]));
   return STANDING.filter((m) => !only || only(m)).flatMap((m) => {
+    const series = changeOf.get(m.key) ?? null;
     const first = start.getTime() + ((m.weekday - start.getUTCDay() + 7) % 7) * 86400_000;
     const out: StandingMeet[] = [];
     for (let i = 0; out.length < count && i < count + 8; i += 1) {
       const date = new Date(first + i * 7 * 86400_000).toISOString().slice(0, 10);
       if (offOn(date)) continue;
-      const span = m.end ? `${m.time}–${m.end}` : `at ${m.time}`;
-      const who = m.faces.length === 4 ? "all four of us" : m.faces.map((f) => f[0].toUpperCase() + f.slice(1)).join(" & ");
+      // The usual meeting, then the every-week change (from its start date), then this week's own change.
+      const usual = series && (!series.from || date >= series.from) ? series : null;
+      const week = changeOf.get(`${m.key}-${date}`) ?? null;
+      const pick = <K extends "faces" | "guests" | "time" | "end" | "where" | "note">(k: K) => week?.[k] ?? usual?.[k];
+      const normal = {
+        time: usual?.time ?? m.time,
+        end: usual?.end ?? m.end,
+        faces: usual?.faces ?? m.faces,
+      };
+      const faces = pick("faces") ?? m.faces;
+      const span = normal.end ? `${normal.time}–${normal.end}` : `at ${normal.time}`;
+      const who = normal.faces.length === 4 ? "all four of us" : normal.faces.map(nameOf).join(" & ");
+      const note = pick("note");
       out.push({
         key: `${m.key}-${date}`,
         date,
-        time: m.time,
+        time: pick("time") ?? m.time,
+        end: pick("end") ?? m.end,
         title: m.title,
         with: m.with,
-        faces: m.faces,
+        faces,
+        extra: faces.filter((f) => !normal.faces.includes(f)),
+        guests: pick("guests") ?? "",
         // Every meeting is on Teams unless one says otherwise.
-        where: m.where ?? "Teams",
-        notes: `🔁 Every ${DAYS[m.weekday]} ${span}, ${who}`,
+        where: pick("where") ?? m.where ?? "Teams",
+        notes: [`🔁 Every ${DAYS[m.weekday]} ${span}, ${who}`, week ? "✏️ Changed this week" : "", note ?? ""].filter(Boolean).join(" · "),
+        changed: week,
+        series: usual,
         standing: m,
       });
     }
@@ -92,10 +140,10 @@ export function standingMeetings(today: string, count = 2, only?: (m: Standing) 
 }
 
 /** The next standing meeting for a Team HQ client that hasn't been cancelled, if it has one. */
-export function nextStandingFor(clientName: string, today: string, cancelled: Set<string> = new Set()) {
+export function nextStandingFor(clientName: string, today: string, cancelled: Set<string> = new Set(), changes: MeetingChange[] = []) {
   const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
   return (
-    standingMeetings(today, 4, (m) => m.clients.some((c) => squash(c) === squash(clientName)))
+    standingMeetings(today, 4, (m) => m.clients.some((c) => squash(c) === squash(clientName)), changes)
       .filter((m) => !cancelled.has(m.key))
       .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))[0] ?? null
   );

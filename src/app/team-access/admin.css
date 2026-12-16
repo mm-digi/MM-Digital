@@ -98,6 +98,7 @@
   font-weight: 800; font-size: 15px; color: #111; background: var(--ax-face, #888); flex: none;
 }
 .ax-face-sm { width: 26px; height: 26px; font-size: 11px; }
+.ax-face.is-extra { box-shadow: 0 0 0 2px var(--ax-pink); }
 .ax-face-emoji { background: var(--ax-card); font-size: 20px; border: 1px solid var(--ax-line); }
 .ax-p-max { --ax-face: var(--ax-blue); }
 .ax-p-tash { --ax-face: var(--ax-pink); }

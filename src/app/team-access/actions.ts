@@ -14,7 +14,7 @@ import { DASHBOARD_SLUGS } from "@/lib/clients";
 import { withPixel } from "@/pixel/lib/db";
 import { createNotionTask, forgetNotionCache } from "@/pixel/lib/notion";
 import { saveClientLight, saveLightNote } from "@/pixel/lib/lights";
-import { addNewsletterSend, logDisaster, removeNewsletterSend, saveSpin, savedSpins, toggleNewsletterSetup, toggleSkip, type Spin } from "@/pixel/lib/team-fun";
+import { addNewsletterSend, logDisaster, removeNewsletterSend, saveSpin, savedSpins, saveMeetingChange, toggleNewsletterSetup, toggleSkip, type Spin } from "@/pixel/lib/team-fun";
 import { NEWSLETTERS } from "@/lib/admin/newsletters";
 import { importNotionClients } from "@/lib/admin/notion-import";
 import { refreshSocialPosts } from "@/lib/admin/socials";
@@ -349,6 +349,49 @@ export async function toggleWeeklyMeeting(form: FormData) {
   await withPixel(
     async () =>
       toggleSkip({ key, date: match[2], by: session.staff ?? session.username, at: new Date().toISOString(), reason: text(form, "reason", 200) }, londonToday()),
+    { persist: true },
+  );
+  forgetNotionFeed();
+  revalidatePath("/team-access/", "layout");
+}
+
+/**
+ * Change a weekly meeting: who's coming (team and guests), time, place, a note.
+ * scope "week" changes just that week; "always" changes every week from that one on.
+ * "reset" puts it back to normal.
+ */
+export async function changeWeeklyMeeting(form: FormData) {
+  const session = await requireStaff();
+  const key = text(form, "key", 80);
+  const match = /^(.+)-(\d{4}-\d{2}-\d{2})$/.exec(key);
+  const standing = match && STANDING.find((m) => m.key === match[1]);
+  if (!match || !standing) return;
+  const scope = text(form, "scope", 10);
+  const target = scope === "always" || scope === "reset-always" ? standing.key : key;
+  const time = text(form, "time", 5);
+  const end = text(form, "end", 5);
+  const faces = [...new Set(form.getAll("attendees").map(String).filter(isStaffSlug))];
+  const change =
+    scope.startsWith("reset")
+      ? null
+      : {
+          key: target,
+          ...(target === standing.key ? { from: match[2] } : {}),
+          faces,
+          guests: text(form, "guests", 300),
+          time: /^\d{2}:\d{2}$/.test(time) ? time : standing.time,
+          end: /^\d{2}:\d{2}$/.test(end) ? end : "",
+          where: text(form, "where", 300) || "Teams",
+          note: text(form, "note", 300),
+          by: session.staff ?? session.username,
+          at: new Date().toISOString(),
+        };
+  await withPixel(
+    async () => {
+      saveMeetingChange(target, change, londonToday());
+      // A new every-week change shouldn't be hidden behind an older change to this week.
+      if (scope === "always") saveMeetingChange(key, null, londonToday());
+    },
     { persist: true },
   );
   forgetNotionFeed();

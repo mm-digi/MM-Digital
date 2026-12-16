@@ -3,8 +3,9 @@ import { clientLight, type ClientLight } from "@/lib/client-health";
 import { withPixel } from "@/pixel/lib/db";
 import { loadNotion } from "@/pixel/lib/notion";
 import { savedClientLights, savedLightNotes } from "@/pixel/lib/lights";
-import { savedDisasters, savedNewsletters, savedSkips, savedSocialPosts, savedSpins, type DisasterLog, type MeetingSkip, type NewsletterLog, type SocialFeed, type Spin } from "@/pixel/lib/team-fun";
+import { savedDisasters, savedMeetingChanges, savedNewsletters, savedSkips, savedSocialPosts, savedSpins, type DisasterLog, type MeetingSkip, type NewsletterLog, type SocialFeed, type Spin } from "@/pixel/lib/team-fun";
 import type { TaskItem } from "@/pixel/types";
+import type { MeetingChange } from "@/lib/admin/standing";
 import { loadBlogs, type BlogRow } from "@/lib/admin/notion-extra";
 
 export type ClientStatus = "active" | "paused" | "lead" | "former";
@@ -118,6 +119,7 @@ type Feed = {
   disasters: DisasterLog;
   spins: Spin[];
   skips: MeetingSkip[];
+  meetingChanges: MeetingChange[];
   socials: SocialFeed;
   newsletters: NewsletterLog;
 };
@@ -160,6 +162,7 @@ async function readTrackers(today: string): Promise<Feed> {
       const disasters = savedDisasters();
       const spins = savedSpins();
       const skips = savedSkips();
+      const meetingChanges = savedMeetingChanges();
       const socials = savedSocialPosts();
       const newsletters = savedNewsletters();
       const byPage = new Map<string, TaskItem>();
@@ -177,6 +180,7 @@ async function readTrackers(today: string): Promise<Feed> {
         disasters,
         spins,
         skips,
+        meetingChanges,
         socials,
         newsletters,
       };
@@ -189,6 +193,7 @@ async function readTrackers(today: string): Promise<Feed> {
       disasters: { last: null, history: [], recordDays: 0 },
       spins: [],
       skips: [],
+      meetingChanges: [],
       socials: { at: null, posts: [], unmatched: [], errors: [] },
       newsletters: { sends: [], setupDone: [] },
     };
@@ -282,6 +287,7 @@ export async function loadDashboard() {
     disasters: notion.disasters,
     spins: notion.spins,
     meetingSkips: notion.skips,
+    meetingChanges: notion.meetingChanges,
     socials: notion.socials,
     newsletters: notion.newsletters,
     teamMeetings,
