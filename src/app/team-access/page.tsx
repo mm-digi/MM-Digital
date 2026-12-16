@@ -7,7 +7,7 @@ import { STAFF, requireTeamView } from "@/lib/admin/staff";
 import { demoDashboard } from "@/lib/admin/demo";
 import { syncMailboxes } from "@/lib/admin/sync";
 import { agoFromIso, blogMood, daysAgo, emptyLine, ghostTitle, greeting, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
-import { BLOG_LABEL, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra";
+import { BLOG_LABEL, blogClientName, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra";
 import { RECONNECT_MESSAGE } from "@/lib/admin/secret";
 import type { TaskItem } from "@/pixel/types";
 import { postsForDashboard, type MeetingSkip, type SocialFeed, type SocialPost } from "@/pixel/lib/team-fun";
@@ -405,7 +405,7 @@ export default async function TeamHQ({ searchParams }: Props) {
   ];
 
   const blogDay = nextBlogDay(data.today);
-  const blogs = blogsForMonth(data.blogs, blogDay.date);
+  const { monthly: blogs, asAndWhen: blogsWhenever } = blogsForMonth(data.blogs, blogDay.date);
   const blogsDone = (status: string) => status === "Ready to publish" || status === "Published";
   const blogsLeft = blogs.filter((b) => !blogsDone(b.status));
   if (blogs.length && blogsLeft.length && blogDay.days <= 5) {
@@ -957,7 +957,7 @@ export default async function TeamHQ({ searchParams }: Props) {
         {data.notion.message && <p className="ax-joke" style={{ marginTop: 12 }}>{data.notion.message}</p>}
       </section>
 
-      {blogs.length > 0 ? (
+      {blogs.length + blogsWhenever.length > 0 ? (
         <div className="ax-layout">
           <div className="ax-main">
             <section id="blogs" className="ax-card ax-section">
@@ -970,7 +970,7 @@ export default async function TeamHQ({ searchParams }: Props) {
                 </p>
               </div>
               <div className="ax-blog-bar" aria-hidden>
-                <span style={{ width: `${Math.round(((blogs.length - blogsLeft.length) / blogs.length) * 100)}%` }} />
+                <span style={{ width: `${Math.round(((blogs.length - blogsLeft.length) / (blogs.length || 1)) * 100)}%` }} />
               </div>
               <p className="ax-joke" style={{ margin: "8px 0 14px" }}>{blogMood(blogDay.days, blogsLeft.length)}</p>
               <div className="ax-blogs">
@@ -1004,6 +1004,46 @@ export default async function TeamHQ({ searchParams }: Props) {
                   );
                 })}
               </div>
+              {blogsWhenever.length > 0 && (
+                <div className="ax-blogs" style={{ marginTop: 14 }}>
+                  <p className="ax-why" style={{ margin: 0 }}>🕊️ As and when: these go up whenever they send one, so they don’t count for the 2nd.</p>
+                  {blogsWhenever.map((b) => {
+                    // A blank "not started" row with no title is just a placeholder, not a blog he's sent.
+                    const blank = b.status === "Not started" && !b.title.trim();
+                    const waiting = b.status !== "Published" && !blank;
+                    const name = blogClientName(b.client);
+                    const current = b.status === "Drafting" ? "Not started" : b.status;
+                    return (
+                      <form key={b.client} action={setBlogStatusForm} className={`ax-blog ${waiting ? "is-todo" : "is-done"}`}>
+                        <input type="hidden" name="id" value={b.status !== "Published" ? b.id : ""} />
+                        <input type="hidden" name="client" value={b.client} />
+                        <input type="hidden" name="blog_date" value={blogDay.date} />
+                        <b>
+                          {name}
+                          <span className="ax-why" style={{ display: "block", fontWeight: 400 }}>
+                            {waiting
+                              ? "One’s come in, get it on the website"
+                              : b.published
+                                ? `Last one went up ${whenDay(b.published, data.today).replace(/^on /, "")}. Nothing waiting.`
+                                : "Nothing waiting. Over to you, Richard."}
+                          </span>
+                        </b>
+                        <div className="ax-blog-pick" role="group" aria-label={`${name} blog`}>
+                          {waiting ? (
+                            (["Not started", "Ready to publish", "Published"] as const).map((st) => (
+                              <button key={st} name="status" value={st} aria-pressed={current === st} className={`ax-pill ${current === st ? (st === "Published" ? "ok" : st === "Ready to publish" ? "quiet" : "none") : "mute"}`}>
+                                {BLOG_LABEL[st]}
+                              </button>
+                            ))
+                          ) : (
+                            <button name="status" value="Drafting" className="ax-pill mute">📨 He’s sent one</button>
+                          )}
+                        </div>
+                      </form>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           </div>
           <aside className="ax-side">
