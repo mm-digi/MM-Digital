@@ -6,16 +6,11 @@ import DashboardView from "@/components/DashboardView";
 import JsonLd from "@/components/JsonLd";
 import MetricsSnapshot from "@/components/MetricsSnapshot";
 import LiveVisitors from "@/components/LiveVisitors";
-import SearchReport from "@/components/SearchReport";
-import { parseRange } from "@/lib/metrics/search-report";
 import WpHtml from "@/components/WpHtml";
 import { blogDetails, blogPostingNode, breadcrumbNode, shareImage, webPageNode } from "@/lib/seo";
 import type { Metadata } from "next";
 
-type Props = {
-  params: Promise<{ slug: string }>;
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-};
+type Props = { params: Promise<{ slug: string }> };
 
 // A couple of pages use a long, descriptive hero headline as their <h1> by
 // design (real on-page content, not a title-tag-friendly heading), so the
@@ -98,14 +93,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function SlugPage({ params, searchParams }: Props) {
+export default async function SlugPage({ params }: Props) {
   const { slug } = await params;
   if (isUnpublished(slug)) notFound();
   const dashboard = getDashboard(slug);
   const html = readWpPage(slug);
-  const searchReport = dashboard?.searchReport ? (
-    <SearchReport config={dashboard.searchReport} range={parseRange((await searchParams)?.range)} />
-  ) : null;
   if (dashboard && html) {
     const { hero } = splitDashboardHtml(html);
     return (
@@ -113,7 +105,6 @@ export default async function SlugPage({ params, searchParams }: Props) {
         <WpHtml html={hero} />
         {dashboard.liveVisitors ? <LiveVisitors slug={dashboard.slug} /> : null}
         <MetricsSnapshot slug={dashboard.slug} />
-        {searchReport}
       </>
     );
   }
@@ -122,7 +113,6 @@ export default async function SlugPage({ params, searchParams }: Props) {
       <>
         {dashboard.liveVisitors ? <LiveVisitors slug={dashboard.slug} /> : null}
         <MetricsSnapshot slug={dashboard.slug} />
-        {searchReport}
         <DashboardView dashboard={dashboard} />
       </>
     );
