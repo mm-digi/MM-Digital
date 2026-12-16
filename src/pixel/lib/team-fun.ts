@@ -3,6 +3,7 @@
 // Responsibility. Call these inside withPixel().
 
 import { sqlOne, sqlRun } from "./db";
+import type { MeetingChange } from "@/lib/admin/standing";
 
 export type Disaster = { at: string; what: string; by: string };
 export type DisasterLog = { last: Disaster | null; history: Disaster[]; recordDays: number };
@@ -150,4 +151,18 @@ export function toggleSkip(skip: MeetingSkip, today: string) {
   const had = rest.some((s) => s.key === skip.key);
   write("team_meeting_skips", (had ? rest.filter((s) => s.key !== skip.key) : [skip, ...rest]).slice(0, 300));
   return !had;
+}
+
+/** Changes to the weekly meetings: extra people, a new time or place, for one week or every week. */
+export function savedMeetingChanges(): MeetingChange[] {
+  const changes = read<MeetingChange[]>("team_meeting_changes", []);
+  return Array.isArray(changes) ? changes : [];
+}
+
+/** Save a change (replacing any for the same key), or drop it when `change` has nothing but its key. Old weeks are tidied away. */
+export function saveMeetingChange(key: string, change: MeetingChange | null, today: string) {
+  const keepFrom = new Date(Date.parse(`${today}T12:00:00Z`) - 30 * DAY_MS).toISOString().slice(0, 10);
+  const weekOf = (k: string) => /-(\d{4}-\d{2}-\d{2})$/.exec(k)?.[1];
+  const rest = savedMeetingChanges().filter((c) => c.key !== key && (weekOf(c.key) ?? "9") >= keepFrom);
+  write("team_meeting_changes", (change ? [change, ...rest] : rest).slice(0, 300));
 }

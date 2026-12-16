@@ -11,7 +11,7 @@ import { BLOG_LABEL, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra
 import { RECONNECT_MESSAGE } from "@/lib/admin/secret";
 import type { TaskItem } from "@/pixel/types";
 import { postsForDashboard, type MeetingSkip, type SocialFeed, type SocialPost } from "@/pixel/lib/team-fun";
-import { addClient, addMeeting, addTodo, updateMeeting, toggleWeeklyMeeting, addUrgent, chaseNotNeeded, deleteMeeting, disconnectGmail, setBlogStatusForm, importFromNotion, checkSocials, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
+import { addClient, addMeeting, addTodo, updateMeeting, toggleWeeklyMeeting, changeWeeklyMeeting, addUrgent, chaseNotNeeded, deleteMeeting, disconnectGmail, setBlogStatusForm, importFromNotion, checkSocials, markCheckedIn, resolveUrgent, snoozeClient, syncNow } from "./actions";
 import { Cancel, ClientGrid, Submit, type ClientCard } from "./ui";
 import { TeamCat, type CatLine } from "./cat";
 import { GhostBoard, type Ghost, type Returned } from "./ghosts";
@@ -21,7 +21,7 @@ import { exeterWeather } from "@/lib/admin/weather";
 import { ExerciseBreak } from "./exercise";
 import { PlatformIcon } from "./social-icons";
 import { factOfTheDay } from "./facts";
-import { breakSoon, standingMeetings } from "@/lib/admin/standing";
+import { breakSoon, standingMeetings, type MeetingChange } from "@/lib/admin/standing";
 import { NewslettersCard, newsletterMonth } from "./newsletters";
 import { monthProgress } from "@/lib/admin/newsletters";
 
@@ -57,6 +57,11 @@ type Meet = {
   cancelled?: MeetingSkip | null;
   where?: string;
   notes?: string;
+  end?: string;
+  extra?: string[];
+  guests?: string;
+  changed?: MeetingChange | null;
+  series?: MeetingChange | null;
 };
 
 type MeetingDefaults = { title?: string; date: string; time?: string | null; clientId?: string | null; where?: string; attendees: string[]; notes?: string };
@@ -103,6 +108,93 @@ function MeetingFields({ clients, defaults: d }: { clients: { id: string; name: 
       </fieldset>
       <textarea className="ax-textarea" name="notes" maxLength={2000} placeholder="Notes (optional)" style={{ minHeight: 60 }} defaultValue={d.notes} />
     </>
+  );
+}
+
+/** Edit one week of a weekly meeting, or every week: bring in people who don't usually come, move the time, change the place. */
+function WeeklyEdit({ m }: { m: Meet }) {
+  return (
+    <details className="ax-meet-edit">
+      <summary>✏️ Edit / add people</summary>
+      <form action={changeWeeklyMeeting} className="ax-form" style={{ marginTop: 10 }}>
+        <input type="hidden" name="key" value={m.key} />
+        <fieldset className="ax-label" style={{ border: 0, padding: 0, margin: 0 }}>
+          Who’s coming?
+          <div className="ax-row" style={{ marginTop: 6, flexWrap: "wrap" }}>
+            {STAFF.map((s) => (
+              <label key={s.slug} className="ax-attend">
+                <input type="checkbox" name="attendees" value={s.slug} defaultChecked={m.faces.includes(s.slug)} />
+                <span className={`ax-face ax-face-sm ax-p-${s.slug}`}>{s.name[0]}</span>
+                {s.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="ax-label">
+          Anyone else? <small>not on the team, e.g. Josh from Oriels, a new freelancer</small>
+          <input className="ax-input" name="guests" maxLength={300} placeholder="Names, separated by commas" defaultValue={m.guests} />
+        </label>
+        <div className="ax-form-2">
+          <label className="ax-label">
+            Starts
+            <input className="ax-input" type="time" name="time" required defaultValue={m.time?.slice(0, 5) ?? ""} />
+          </label>
+          <label className="ax-label">
+            Ends <small>(optional)</small>
+            <input className="ax-input" type="time" name="end" defaultValue={m.end ?? ""} />
+          </label>
+          <label className="ax-label">
+            Where
+            <input className="ax-input" name="where" maxLength={300} defaultValue={m.where || "Teams"} />
+          </label>
+          <label className="ax-label">
+            Note <small>(optional)</small>
+            <input className="ax-input" name="note" maxLength={300} placeholder="e.g. Josh is joining to talk about the menu" defaultValue={(m.changed ?? m.series)?.note ?? ""} />
+          </label>
+        </div>
+        <fieldset className="ax-label" style={{ border: 0, padding: 0, margin: 0 }}>
+          For
+          <div className="ax-row" style={{ marginTop: 6, flexWrap: "wrap" }}>
+            <label className="ax-attend"><input type="radio" name="scope" value="week" defaultChecked /> Just this week</label>
+            <label className="ax-attend"><input type="radio" name="scope" value="always" /> Every week from now</label>
+          </div>
+        </fieldset>
+        <div className="ax-row" style={{ flexWrap: "wrap" }}>
+          <Submit className="ax-btn ax-btn-pink" busy="Saving…" close>💾 Save</Submit>
+          <Cancel />
+        </div>
+      </form>
+      {(m.changed || m.series) && (
+        <div className="ax-row" style={{ marginTop: 10, flexWrap: "wrap" }}>
+          {m.changed && (
+            <form action={changeWeeklyMeeting}>
+              <input type="hidden" name="key" value={m.key} />
+              <input type="hidden" name="scope" value="reset" />
+              <Submit className="ax-btn ax-btn-sm" busy="…">↩️ Undo this week’s changes</Submit>
+            </form>
+          )}
+          {m.series && (
+            <form action={changeWeeklyMeeting}>
+              <input type="hidden" name="key" value={m.key} />
+              <input type="hidden" name="scope" value="reset-always" />
+              <Submit className="ax-btn ax-btn-sm" busy="…">↩️ Back to how it used to be every week</Submit>
+            </form>
+          )}
+        </div>
+      )}
+    </details>
+  );
+}
+
+/** Faces for a meeting; people who don't usually come get a little ＋. */
+function MeetFaces({ m }: { m: Meet }) {
+  if (m.faces.length === 0) return null;
+  return (
+    <span className="ax-faces" title={m.faces.map((f) => `${staffName(f)}${m.extra?.includes(f) ? " (joining this time)" : ""}`).join(", ")}>
+      {m.faces.map((f) => (
+        <span key={f} className={`ax-face ax-face-sm ax-p-${f} ${m.extra?.includes(f) ? "is-extra" : ""}`}>{staffName(f)[0]}</span>
+      ))}
+    </span>
   );
 }
 
@@ -344,13 +436,13 @@ export default async function TeamHQ({ searchParams }: Props) {
       where: m.location,
       notes: m.notes,
     })),
-    ...standingMeetings(data.today).map(({ standing: _s, ...m }) => ({ ...m, weekly: true, cancelled: skipOf.get(m.key) ?? null })),
+    ...standingMeetings(data.today, 2, undefined, data.meetingChanges).map(({ standing: _s, ...m }) => ({ ...m, weekly: true, cancelled: skipOf.get(m.key) ?? null })),
   ].sort((a, b) => `${a.date}${a.time ?? ""}`.localeCompare(`${b.date}${b.time ?? ""}`));
   const allMeetings = calendar.filter((m) => !m.cancelled);
   const meetingsThisWeek = allMeetings.filter((m) => m.date <= weekEnd);
   const meetingDays = new Map<string, Meet[]>();
   // The weekly team meeting gets one compact line of its own instead of a row every Monday.
-  const nextStanding = standingMeetings(data.today, 1, (m) => m.key === "team-weekly")[0];
+  const nextStanding = calendar.find((m) => m.weekly && m.key.startsWith("team-weekly") && !m.cancelled);
   const offSoon = breakSoon(data.today);
   for (const m of calendar.filter((m) => !m.key.startsWith("team-weekly")).slice(0, 40)) meetingDays.set(m.date, [...(meetingDays.get(m.date) ?? []), m]);
   const overdueByPerson = new Map<string, TaskItem[]>();
@@ -722,19 +814,25 @@ export default async function TeamHQ({ searchParams }: Props) {
           <p>Booked here in Team HQ</p>
         </div>
         {nextStanding && (
-          <div className="ax-standing">
-            <span className="ax-faces" title={nextStanding.faces.map((f) => staffName(f)).join(", ")}>
-              {nextStanding.faces.map((f) => (
-                <span key={f} className={`ax-face ax-face-sm ax-p-${f}`}>{staffName(f)[0]}</span>
-              ))}
-            </span>
-            <span>
-              <b>🔁 Weekly team meeting</b>
-              <span className="ax-why">
-                Mondays at {nextStanding.time} · next {whenDay(nextStanding.date, data.today).replace(/^on /, "")}
+          <>
+            <div className="ax-standing">
+              <MeetFaces m={nextStanding} />
+              <span>
+                <b>🔁 Weekly team meeting</b>
+                <span className="ax-why">
+                  Mondays at {nextStanding.time} · next {whenDay(nextStanding.date, data.today).replace(/^on /, "")}
+                  {nextStanding.changed ? " · ✏️ changed that week" : ""}
+                </span>
+                {(nextStanding.extra?.length || nextStanding.guests) && (
+                  <span className="ax-why">
+                    👋 Also coming: {[...(nextStanding.extra ?? []).map(staffName), ...(nextStanding.guests ? [nextStanding.guests] : [])].join(", ")}
+                  </span>
+                )}
+                {(nextStanding.changed ?? nextStanding.series)?.note && <span className="ax-why">{(nextStanding.changed ?? nextStanding.series)?.note}</span>}
               </span>
-            </span>
-          </div>
+            </div>
+            <WeeklyEdit m={nextStanding} />
+          </>
         )}
         {offSoon && (
           <p className="ax-joke" style={{ margin: "10px 0 12px" }}>
@@ -760,16 +858,15 @@ export default async function TeamHQ({ searchParams }: Props) {
                     const body = (
                       <>
                         <span className="ax-time">{m.time ?? "All day"}</span>
-                        {m.faces.length > 0 && (
-                          <span className="ax-faces" title={m.faces.map((f) => staffName(f)).join(", ")}>
-                            {m.faces.map((f) => (
-                              <span key={f} className={`ax-face ax-face-sm ax-p-${f}`}>{staffName(f)[0]}</span>
-                            ))}
-                          </span>
-                        )}
+                        <MeetFaces m={m} />
                         <span>
                           <b>{m.title}</b>
                           {m.with && <span className="ax-why" style={{ display: "inline", marginLeft: 6 }}>with {m.with}</span>}
+                          {(m.extra?.length || m.guests) && (
+                            <span className="ax-why" style={{ display: "block", marginTop: 2 }}>
+                              👋 Also coming: {[...(m.extra ?? []).map(staffName), ...(m.guests ? [m.guests] : [])].join(", ")}
+                            </span>
+                          )}
                           {m.where && <span className="ax-why" style={{ display: "block", marginTop: 2 }}>📍 {m.where}</span>}
                           {m.notes && <span className="ax-why" style={{ display: "block", marginTop: 2 }}>{m.notes}</span>}
                         </span>
@@ -793,6 +890,8 @@ export default async function TeamHQ({ searchParams }: Props) {
                               {m.cancelled.reason ? `: ${m.cancelled.reason}` : ""}
                             </p>
                           ) : (
+                            <>
+                            <WeeklyEdit m={m} />
                             <details className="ax-meet-edit">
                               <summary>🚫 Cancel this week</summary>
                               <form action={toggleWeeklyMeeting} className="ax-form" style={{ marginTop: 10 }}>
@@ -804,6 +903,7 @@ export default async function TeamHQ({ searchParams }: Props) {
                                 </div>
                               </form>
                             </details>
+                            </>
                           )}
                         </div>
                       );

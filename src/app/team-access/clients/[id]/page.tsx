@@ -128,7 +128,7 @@ export default async function ClientPage({ params }: Props) {
   const tasks = notion.feed.tasks.filter((t) => t.status !== "done" && taskIsFor(t, client));
   // Meetings live in Team HQ, not Notion.
   const booked = ownMeetings.find((m) => m.meeting_date >= today);
-  const weekly = nextStandingFor(client.name, today, new Set(notion.skips.map((k) => k.key)));
+  const weekly = nextStandingFor(client.name, today, new Set(notion.skips.map((k) => k.key)), notion.meetingChanges);
   // Whichever comes first: a meeting booked in Team HQ or the client's weekly call.
   const nextMeet =
     weekly && (!booked || `${weekly.date}${weekly.time}` < `${booked.meeting_date}${booked.start_time ?? ""}`)
