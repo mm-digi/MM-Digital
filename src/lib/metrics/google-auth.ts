@@ -1,4 +1,9 @@
-const SCOPES = ["https://www.googleapis.com/auth/analytics.readonly"];
+// Search Console was added for the client search reports. Logins made before
+// that only cover Analytics, which is fine for the morning sync.
+const SCOPES = [
+  "https://www.googleapis.com/auth/analytics.readonly",
+  "https://www.googleapis.com/auth/webmasters.readonly",
+];
 
 function siteOrigin() {
   return (
@@ -46,8 +51,12 @@ export async function exchangeCode(code: string) {
   return json as { access_token: string; refresh_token?: string; expires_in: number };
 }
 
-export async function googleAccessToken() {
-  const refresh = process.env.GOOGLE_REFRESH_TOKEN;
+// Tokens last an hour; keep each one for 50 minutes so a dashboard load
+// doesn't ask Google for a fresh one every time.
+const tokenCache = new Map<string, { token: string; expires: number }>();
+
+export async function googleAccessToken(refreshToken = process.env.GOOGLE_REFRESH_TOKEN) {
+  const refresh = refreshToken;
   const id = process.env.GOOGLE_CLIENT_ID;
   const secret = process.env.GOOGLE_CLIENT_SECRET;
   if (!refresh || !id || !secret) {
@@ -69,4 +78,17 @@ export async function googleAccessToken() {
     throw new Error(json.error_description || json.error || "Google refresh failed");
   }
   return String(json.access_token);
+}
+
+// The login used for the search reports on client dashboards (Analytics and
+// Search Console). It's kept apart from GOOGLE_REFRESH_TOKEN so reconnecting
+// it can never break the morning sync for every other client.
+export async function googleReportsAccessToken() {
+  const refresh = process.env.GOOGLE_SEARCH_REFRESH_TOKEN;
+  if (!refresh) throw new Error("GOOGLE_SEARCH_REFRESH_TOKEN is not set");
+  const cached = tokenCache.get(refresh);
+  if (cached && cached.expires > Date.now()) return cached.token;
+  const token = await googleAccessToken(refresh);
+  tokenCache.set(refresh, { token, expires: Date.now() + 50 * 60_000 });
+  return token;
 }

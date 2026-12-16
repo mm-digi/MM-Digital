@@ -25,10 +25,14 @@ export async function GET(request: Request) {
     }
     const html = `<!doctype html>
 <html><body style="font-family:sans-serif;max-width:720px;margin:40px auto;line-height:1.5">
-  <h1>Google Analytics connected</h1>
-  <p>Add this to Vercel as <strong>GOOGLE_REFRESH_TOKEN</strong> (Production). Do not put it in GitHub.</p>
+  <h1>Google connected</h1>
+  <p>Copy this code into Vercel (Production), then redeploy. Do not put it in GitHub or send it to anyone.</p>
   <textarea style="width:100%;height:120px">${refresh}</textarea>
-  <p>Then set each client’s <code>ga4_property_id</code> in Supabase.</p>
+  <ul>
+    <li>For the search reports on client dashboards (Google Analytics and Search Console), save it as <strong>GOOGLE_SEARCH_REFRESH_TOKEN</strong>.</li>
+    <li>Only to replace the login used by the morning sync for every client, save it as <strong>GOOGLE_REFRESH_TOKEN</strong>, and only if you signed in with the same Google account as before.</li>
+  </ul>
+  <p>For the morning sync, each client’s <code>ga4_property_id</code> is set in Supabase.</p>
 </body></html>`;
     return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
   } catch (err) {

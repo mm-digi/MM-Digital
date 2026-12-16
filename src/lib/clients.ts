@@ -7,6 +7,11 @@ export type ClientDashboard = {
   // Live visitors from the client’s own site (Pebble Brook’s booking system
   // counts them without cookies). Fetched server side with the key named here.
   liveVisitors?: { url: string; keyEnv: string };
+  // Live search report (visitors, top pages, Google search clicks and queries)
+  // read straight from Google with GOOGLE_SEARCH_REFRESH_TOKEN. The Google
+  // account behind that login needs Viewer on the Analytics property and access
+  // to the Search Console property.
+  searchReport?: { ga4PropertyId?: string; searchConsoleSite?: string };
 };
 
 export const CLIENT_DASHBOARDS: ClientDashboard[] = [
@@ -153,6 +158,9 @@ export const CLIENT_DASHBOARDS: ClientDashboard[] = [
     reportTitle: "Website, Facebook, Instagram & LinkedIn Analytics",
     embedUrl:
       "https://datastudio.google.com/embed/reporting/a8d61488-28b6-4a0d-b3a7-bee1c8eae38c/page/OVuzF",
+    // Only the MM Digi property (G-PGE12TVB8Q). The site's two older tags
+    // belong to other people's Google accounts and are left alone.
+    searchReport: { ga4PropertyId: "570296534", searchConsoleSite: "https://www.torsvodka.co.uk/" },
   },
   {
     slug: "bastion-dashboard",
