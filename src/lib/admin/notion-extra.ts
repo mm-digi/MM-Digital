@@ -176,12 +176,19 @@ export async function setBlogStatus(id: string | null, client: string, status: B
   return created.id;
 }
 
-/** The next blog day (the 2nd), counting today if it is the 2nd. */
+/** Team HQ keeps showing a month's blogs until this day, so the queued ones can be marked live. */
+export const BLOG_SWITCH_DAY = 15;
+
+/**
+ * The blog day the dashboard is about: this month's 2nd until the 14th (it may
+ * already have passed, then `past` is true and `days` is negative), and from the
+ * 15th the next month's.
+ */
 export function nextBlogDay(today: string) {
   const [y, m, d] = today.split("-").map(Number);
-  const date = d <= BLOG_DAY ? new Date(Date.UTC(y, m - 1, BLOG_DAY)) : new Date(Date.UTC(y, m, BLOG_DAY));
+  const date = d < BLOG_SWITCH_DAY ? new Date(Date.UTC(y, m - 1, BLOG_DAY)) : new Date(Date.UTC(y, m, BLOG_DAY));
   const key = date.toISOString().slice(0, 10);
   const days = Math.round((date.getTime() - Date.parse(`${today}T00:00:00Z`)) / 86400_000);
   const month = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(date);
-  return { date: key, days, month };
+  return { date: key, days, month, past: days < 0 };
 }

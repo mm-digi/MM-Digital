@@ -7,7 +7,7 @@ import { STAFF, requireTeamView } from "@/lib/admin/staff";
 import { demoDashboard } from "@/lib/admin/demo";
 import { syncMailboxes } from "@/lib/admin/sync";
 import { agoFromIso, blogMood, daysAgo, emptyLine, ghostTitle, greeting, quietJoke, staffName, waitingJoke, whenDay, who } from "@/lib/admin/words";
-import { BLOG_LABEL, blogClientName, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra";
+import { BLOG_LABEL, BLOG_SWITCH_DAY, blogClientName, blogsForMonth, nextBlogDay } from "@/lib/admin/notion-extra";
 import { RECONNECT_MESSAGE } from "@/lib/admin/secret";
 import type { TaskItem } from "@/pixel/types";
 import { postsForDashboard, type MeetingSkip, type SocialFeed, type SocialPost } from "@/pixel/lib/team-fun";
@@ -408,7 +408,10 @@ export default async function TeamHQ({ searchParams }: Props) {
   const { monthly: blogs, asAndWhen: blogsWhenever } = blogsForMonth(data.blogs, blogDay.date);
   const blogsDone = (status: string) => status === "Ready to publish" || status === "Published";
   const blogsLeft = blogs.filter((b) => !blogsDone(b.status));
-  if (blogs.length && blogsLeft.length && blogDay.days <= 5) {
+  // After the 2nd: queued ones that still want marking live.
+  const blogsQueued = blogs.filter((b) => b.status === "Ready to publish");
+  const blogsLive = blogs.filter((b) => b.status === "Published").length;
+  if (blogs.length && blogsLeft.length && !blogDay.past && blogDay.days <= 5) {
     fires.unshift({
       key: "blogs",
       say: `${blogsLeft.length} ${blogsLeft.length === 1 ? "blog isn’t" : "blogs aren’t"} ready, and they go out ${whenDay(blogDay.date, data.today)}`,
@@ -497,12 +500,16 @@ export default async function TeamHQ({ searchParams }: Props) {
   }
   if (blogs.length) {
     const left = blogsLeft.length;
-    if (!left && blogDay.days === 0) cat.push({ pose: "party", text: `It’s blog day and every single one is out. Treats all round!`, href: "#blogs" });
+    if (blogDay.past) {
+      if (blogsQueued.length)
+        cat.push({ pose: "clipboard", text: `${plural(blogsQueued.length, "blog is", "blogs are")} still marked queued from the 2nd. If ${blogsQueued.length === 1 ? "it’s" : "they’re"} up, pop ${blogsQueued.length === 1 ? "it" : "them"} to Live. ${blogsQueued.slice(0, 3).map((b) => b.client).join(", ")}${blogsQueued.length > 3 ? " and friends" : ""}.`, href: "#blogs" });
+      else if (left) cat.push({ pose: "clipboard", text: `${plural(left, "blog", "blogs")} from the 2nd never got done. ${blogsLeft.slice(0, 3).map((b) => b.client).join(", ")}, I’m keeping an eye on you.`, href: "#blogs" });
+    } else if (!left && blogDay.days === 0) cat.push({ pose: "party", text: `It’s blog day and every single one is out. Treats all round!`, href: "#blogs" });
     else if (!left) cat.push({ pose: "hearts", text: `All ${blogs.length} ${blogDay.month} blogs are ready. I’m so proud I could cough up a hairball.`, href: "#blogs" });
     else if (blogDay.days === 0) cat.push({ pose: "clipboard", text: `It’s blog day and ${plural(left, "blog isn’t", "blogs aren’t")} ready yet. I’ll sit on the keyboard if that helps.`, href: "#blogs" });
     else if (blogDay.days <= 5)
       cat.push({ pose: "clipboard", text: `${plural(left, "blog", "blogs")} still to go, and they go out ${whenDay(blogDay.date, data.today)}. ${blogsLeft.slice(0, 3).map((b) => b.client).join(", ")}${left > 3 ? " and friends" : ""}, I’m looking at you.`, href: "#blogs" });
-    else if (blogDay.days <= 14) cat.push({ pose: "stars", text: `Blog day is in ${blogDay.days} days. “Plenty of time,” said every cat right before bath time.`, href: "#blogs" });
+    else if (blogDay.days > 0 && blogDay.days <= 14) cat.push({ pose: "stars", text: `Blog day is in ${blogDay.days} days. “Plenty of time,” said every cat right before bath time.`, href: "#blogs" });
   }
   if (!demo) {
     const nl = newsletterMonth(data.newsletters, data.today);
@@ -964,15 +971,29 @@ export default async function TeamHQ({ searchParams }: Props) {
               <div className="ax-head">
                 <h2>📝 {blogDay.month} blogs</h2>
                 <p>
-                  Go out {whenDay(blogDay.date, data.today).replace(/^on /, "on ")} ·{" "}
-                  {blogDay.days === 0 ? "today!" : `${blogDay.days} day${blogDay.days === 1 ? "" : "s"} to go`} ·{" "}
-                  {blogs.length - blogsLeft.length} of {blogs.length} queued or live
+                  {blogDay.past ? (
+                    <>
+                      Went out {whenDay(blogDay.date, data.today).replace(/^on /, "on ")} · {blogsLive} of {blogs.length} marked live · next month’s show from the {BLOG_SWITCH_DAY}th
+                    </>
+                  ) : (
+                    <>
+                      Go out {whenDay(blogDay.date, data.today).replace(/^on /, "on ")} ·{" "}
+                      {blogDay.days === 0 ? "today!" : `${blogDay.days} day${blogDay.days === 1 ? "" : "s"} to go`} ·{" "}
+                      {blogs.length - blogsLeft.length} of {blogs.length} queued or live
+                    </>
+                  )}
                 </p>
               </div>
               <div className="ax-blog-bar" aria-hidden>
-                <span style={{ width: `${Math.round(((blogs.length - blogsLeft.length) / (blogs.length || 1)) * 100)}%` }} />
+                <span style={{ width: `${Math.round(((blogDay.past ? blogsLive : blogs.length - blogsLeft.length) / (blogs.length || 1)) * 100)}%` }} />
               </div>
-              <p className="ax-joke" style={{ margin: "8px 0 14px" }}>{blogMood(blogDay.days, blogsLeft.length)}</p>
+              <p className="ax-joke" style={{ margin: "8px 0 14px" }}>{blogDay.past
+                  ? blogsQueued.length
+                    ? `Anything that went up on the 2nd, click Live so we know it’s out there.`
+                    : blogsLeft.length
+                      ? "Most are out. The rest are fashionably late."
+                      : "All live. Somewhere, a Google bot is very happy."
+                  : blogMood(blogDay.days, blogsLeft.length)}</p>
               <div className="ax-blogs">
                 {blogs.map((b) => {
                   const current = b.status === "Drafting" ? "Not started" : b.status;
