@@ -103,16 +103,38 @@ export async function loadBlogs(): Promise<BlogRow[]> {
  * scheduled or published that month; otherwise an undated, unpublished row is
  * theirs to fill in. Clients with neither get an empty slot to start.
  */
+/**
+ * Clients who don't have a blog every month: theirs go up whenever they send one
+ * (Richard N Philip, from the user 2026-12-16). They never count towards the blog day.
+ */
+const AS_AND_WHEN = ["richardnphilip", "richardandphilip", "rnp"];
+const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+export const isAsAndWhen = (client: string) => AS_AND_WHEN.includes(squash(client));
+/** How a blog client is shown in Team HQ ("RNP" in Notion is Richard N Philip). */
+export const blogClientName = (client: string) => (squash(client) === "rnp" ? "Richard N Philip" : client);
+
+/**
+ * One row per client for this blog day. Monthly clients always get one (a blank
+ * "not started" if Notion has none); as-and-when clients only when there's one
+ * this month or one still waiting to go up.
+ */
 export function blogsForMonth(rows: BlogRow[], blogDate: string) {
   const month = blogDate.slice(0, 7);
   const clients = [...new Set(rows.map((r) => r.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, "en-GB"));
-  return clients.map((client) => {
+  const thisMonth = (r: BlogRow) => (r.scheduled ?? "").startsWith(month) || (r.published ?? "").startsWith(month);
+  const monthly: BlogRow[] = [];
+  const asAndWhen: BlogRow[] = [];
+  for (const client of clients) {
     const mine = rows.filter((r) => r.client === client);
-    const row =
-      mine.find((r) => (r.scheduled ?? "").startsWith(month) || (r.published ?? "").startsWith(month)) ??
-      mine.find((r) => !r.scheduled && !r.published && r.status !== "Published");
-    return row ?? ({ id: "", client, title: "", status: "Not started", about: "", scheduled: null, published: null, url: null, notionUrl: "" } satisfies BlogRow);
-  });
+    if (isAsAndWhen(client)) {
+      const row = mine.find((r) => r.status !== "Published") ?? mine.find(thisMonth);
+      asAndWhen.push(row ?? { id: "", client, title: "", status: "Published", about: "", scheduled: null, published: null, url: null, notionUrl: "" });
+      continue;
+    }
+    const row = mine.find(thisMonth) ?? mine.find((r) => !r.scheduled && !r.published && r.status !== "Published");
+    monthly.push(row ?? { id: "", client, title: "", status: "Not started", about: "", scheduled: null, published: null, url: null, notionUrl: "" });
+  }
+  return { monthly, asAndWhen };
 }
 
 async function notionWrite(path: string, method: "GET" | "PATCH" | "POST", body?: object) {
@@ -142,7 +164,8 @@ export async function setBlogStatus(id: string | null, client: string, status: B
   const date = (value: string | null) => ({ date: value ? { start: value } : null });
   const properties = {
     Status: { status: { name: status } },
-    "Scheduled date": date(blogDate),
+    // As-and-when blogs aren't tied to a blog day.
+    "Scheduled date": date(isAsAndWhen(client) ? null : blogDate),
     "Published date": date(status === "Published" ? today : null),
   };
   if (id) return (await notionWrite(`/pages/${id}`, "PATCH", { properties })).id;
