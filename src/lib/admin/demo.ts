@@ -259,7 +259,7 @@ function notionFeed(today: string) {
     skips: [],
     meetingChanges: [],
     socials: { at: at(0, 7), posts, unmatched: [], errors: [] },
-    newsletters: { sends: [], setupDone: [] },
+    newsletters: { sends: [], waiting: [], setupDone: [] },
   } satisfies Awaited<ReturnType<typeof loadNotionFeed>>;
 }
 

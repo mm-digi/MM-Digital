@@ -106,12 +106,15 @@ export function postsForDashboard(dashboardSlug: string | null | undefined, post
 
 /** One client newsletter that went out. */
 export type NewsletterSend = { id: string; newsletter: string; date: string; by: string; at: string };
-export type NewsletterLog = { sends: NewsletterSend[]; setupDone: { key: string; by: string; at: string }[] };
+/** One newsletter sent to the client to look over, not approved yet. */
+export type NewsletterWaiting = { id: string; newsletter: string; since: string; by: string; at: string };
+export type NewsletterLog = { sends: NewsletterSend[]; waiting: NewsletterWaiting[]; setupDone: { key: string; by: string; at: string }[] };
 
 export function savedNewsletters(): NewsletterLog {
   const log = read<Partial<NewsletterLog>>("team_newsletters", {});
   return {
     sends: Array.isArray(log.sends) ? log.sends : [],
+    waiting: Array.isArray(log.waiting) ? log.waiting : [],
     setupDone: Array.isArray(log.setupDone) ? log.setupDone : [],
   };
 }
@@ -126,6 +129,20 @@ export function addNewsletterSend(send: NewsletterSend, today: string) {
 export function removeNewsletterSend(id: string) {
   const log = savedNewsletters();
   write("team_newsletters", { ...log, sends: log.sends.filter((s) => s.id !== id) });
+}
+
+/** Sent to the client to approve. */
+export function addNewsletterWaiting(item: NewsletterWaiting) {
+  const log = savedNewsletters();
+  write("team_newsletters", { ...log, waiting: [item, ...log.waiting].slice(0, 200) });
+}
+
+/** Take one off the waiting list (approved, or not happening). Returns it. */
+export function removeNewsletterWaiting(id: string) {
+  const log = savedNewsletters();
+  const item = log.waiting.find((w) => w.id === id) ?? null;
+  write("team_newsletters", { ...log, waiting: log.waiting.filter((w) => w.id !== id) });
+  return item;
 }
 
 /** Tick a setup job off, or untick it. key is "<newsletter>:<job>". */
