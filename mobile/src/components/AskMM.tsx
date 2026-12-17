@@ -207,5 +207,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   questionText: { color: colors.pink, fontSize: 14, textAlign: "right" },
-  link: { color: colors.pink, textDecorationLine: "underline" },
+  link: { color: colors.teal, textDecorationLine: "underline" },
 });

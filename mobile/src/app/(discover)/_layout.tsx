@@ -18,7 +18,7 @@ export default function DiscoverLayout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.background },
-        tabBarActiveTintColor: colors.pink,
+        tabBarActiveTintColor: colors.teal,
         tabBarInactiveTintColor: colors.textFaint,
         tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.cardBorder },
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },

@@ -9,6 +9,9 @@ export const colors = {
   textFaint: "rgba(255,255,255,0.5)",
   pink: "#ff808b",
   pinkPressed: "#ff6d79",
+  // Teal points at things: labels, links, ticks, key stats, active states, secondary buttons.
+  teal: "#15c8b5",
+  tealPressed: "#11ad9d",
   inputBackground: "rgba(255,255,255,0.04)",
   inputBorder: "rgba(255,255,255,0.2)",
   danger: "#ff9494",

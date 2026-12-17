@@ -43,7 +43,7 @@ export default function WorkScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   scroll: { padding: spacing.lg },
-  eyebrow: { color: colors.pink, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
+  eyebrow: { color: colors.teal, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
   title: { color: colors.text, fontFamily: fonts.serif, fontSize: 28, lineHeight: 34 },
   intro: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: spacing.sm, marginBottom: spacing.lg },
   card: {
@@ -57,6 +57,6 @@ const styles = StyleSheet.create({
   photo: { width: "100%", aspectRatio: 1.8, backgroundColor: "#111" },
   cardTitle: { color: colors.text, fontFamily: fonts.serif, fontSize: 18, lineHeight: 24, padding: spacing.md, paddingBottom: 0 },
   links: { flexDirection: "row", gap: spacing.lg, padding: spacing.md },
-  link: { color: colors.pink, fontWeight: "700" },
+  link: { color: colors.teal, fontWeight: "700" },
   linkMuted: { color: colors.textMuted },
 });

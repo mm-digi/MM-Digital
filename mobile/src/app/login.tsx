@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   backLink: { alignSelf: "flex-start", marginBottom: spacing.xl },
   help: { marginTop: spacing.xl, gap: spacing.md, alignItems: "center" },
   helpText: { color: colors.textMuted, fontSize: 14 },
-  helpLink: { color: colors.pink, fontWeight: "600" },
+  helpLink: { color: colors.teal, fontWeight: "600" },
   privacy: { color: colors.textFaint, fontSize: 13, textDecorationLine: "underline" },
   scroll: {
     flexGrow: 1,
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   eyebrow: {
-    color: colors.pink,
+    color: colors.teal,
     fontSize: 13,
     fontWeight: "700",
     letterSpacing: 2,

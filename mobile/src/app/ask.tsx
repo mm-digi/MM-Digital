@@ -156,7 +156,7 @@ function Field({ label, multiline, ...props }: { label: string; multiline?: bool
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   scroll: { padding: spacing.lg },
-  eyebrow: { color: colors.pink, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
+  eyebrow: { color: colors.teal, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
   title: { color: colors.text, fontFamily: fonts.serif, fontSize: 28, lineHeight: 34 },
   intro: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: spacing.sm, marginBottom: spacing.lg },
   field: { marginBottom: spacing.md },
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   privacyNote: { color: colors.textFaint, fontSize: 13, lineHeight: 19, textAlign: "center", marginTop: spacing.md },
   or: { color: colors.textMuted, textAlign: "center", marginTop: spacing.xl },
   alt: { alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
-  link: { color: colors.pink, fontWeight: "600" },
+  link: { color: colors.teal, fontWeight: "600" },
   sent: { marginTop: spacing.md },
   sentTitle: { color: colors.text, fontFamily: fonts.serif, fontSize: 22 },
 });

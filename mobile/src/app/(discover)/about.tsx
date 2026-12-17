@@ -110,7 +110,7 @@ export default function AboutScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   scroll: { padding: spacing.lg, paddingBottom: spacing.xl },
-  eyebrow: { color: colors.pink, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
+  eyebrow: { color: colors.teal, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
   title: { color: colors.text, fontFamily: fonts.serif, fontSize: 28, lineHeight: 34 },
   intro: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: spacing.sm, marginBottom: spacing.lg },
   body: { color: colors.textMuted, fontSize: 15, lineHeight: 23, marginBottom: spacing.md },
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   face: { width: "100%", aspectRatio: 1, backgroundColor: "#111" },
   personBody: { padding: spacing.md },
   personName: { color: colors.text, fontFamily: fonts.serif, fontSize: 18 },
-  personRole: { color: colors.pink, fontSize: 13, fontWeight: "600", marginTop: 2 },
+  personRole: { color: colors.teal, fontSize: 13, fontWeight: "600", marginTop: 2 },
   personBio: { color: colors.textMuted, fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
   mission: {
     backgroundColor: "rgba(255,128,139,0.08)",
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.cardBorder,
   },
-  stepNum: { color: colors.pink, fontFamily: fonts.serif, fontSize: 26, width: 40 },
+  stepNum: { color: colors.teal, fontFamily: fonts.serif, fontSize: 26, width: 40 },
   retry: { alignSelf: "flex-start", backgroundColor: colors.pink, borderRadius: radius.pill, paddingVertical: 10, paddingHorizontal: 18 },
   retryText: { color: "#fff", fontWeight: "700" },
 });

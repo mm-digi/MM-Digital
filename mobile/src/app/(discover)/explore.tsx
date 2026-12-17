@@ -233,8 +233,8 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: spacing.lg },
   topBar: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.lg },
   topLink: { color: colors.textMuted, fontSize: 15 },
-  topLinkPink: { color: colors.pink, fontSize: 15, fontWeight: "600" },
-  eyebrow: { color: colors.pink, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
+  topLinkPink: { color: colors.teal, fontSize: 15, fontWeight: "600" },
+  eyebrow: { color: colors.teal, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
   hero: { color: colors.text, fontFamily: fonts.serif, fontSize: 30, lineHeight: 36 },
   intro: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: spacing.sm },
   proofRow: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.md },
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: 6,
   },
-  proofFigure: { color: colors.pink, fontFamily: fonts.serif, fontSize: 20 },
+  proofFigure: { color: colors.teal, fontFamily: fonts.serif, fontSize: 20 },
   proofLabel: { color: colors.text, fontSize: 12, textAlign: "center", marginTop: 2 },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
   action: {
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   section: { marginTop: spacing.xl },
   sectionHead: { flexDirection: "row", alignItems: "flex-end", marginBottom: spacing.md },
   sectionTitle: { color: colors.text, fontFamily: fonts.serif, fontSize: 21 },
-  seeAll: { color: colors.pink, fontWeight: "600" },
+  seeAll: { color: colors.teal, fontWeight: "600" },
   rail: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   serviceCard: {
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   askTitle: { color: "#000", fontSize: 15, fontWeight: "700", lineHeight: 20 },
   askCta: { color: "#000", fontSize: 14, fontWeight: "700", marginTop: spacing.xs },
   rating: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: -spacing.xs, marginBottom: spacing.md },
-  stars: { color: colors.pink, fontSize: 16, letterSpacing: 2 },
+  stars: { color: colors.teal, fontSize: 16, letterSpacing: 2 },
   ratingText: { color: colors.textMuted, fontSize: 13 },
   review: {
     width: REVIEW_WIDTH,

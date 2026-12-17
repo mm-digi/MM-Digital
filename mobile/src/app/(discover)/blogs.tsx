@@ -40,7 +40,7 @@ export default function BlogsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   scroll: { padding: spacing.lg },
-  eyebrow: { color: colors.pink, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
+  eyebrow: { color: colors.teal, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 },
   title: { color: colors.text, fontFamily: fonts.serif, fontSize: 28, lineHeight: 34 },
   intro: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: spacing.sm, marginBottom: spacing.lg },
   card: {
@@ -56,5 +56,5 @@ const styles = StyleSheet.create({
   date: { color: colors.textFaint, fontSize: 12, marginTop: spacing.md, marginHorizontal: spacing.md },
   cardTitle: { color: colors.text, fontFamily: fonts.serif, fontSize: 18, lineHeight: 24, marginTop: 4, marginHorizontal: spacing.md },
   excerpt: { color: colors.textMuted, fontSize: 14, lineHeight: 20, marginTop: spacing.xs, marginHorizontal: spacing.md },
-  read: { color: colors.pink, fontWeight: "700", marginTop: spacing.sm, marginHorizontal: spacing.md },
+  read: { color: colors.teal, fontWeight: "700", marginTop: spacing.sm, marginHorizontal: spacing.md },
 });
