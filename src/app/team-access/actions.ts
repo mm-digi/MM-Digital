@@ -414,6 +414,30 @@ export async function markNewsletterSent(form: FormData) {
   revalidatePath("/team-access/", "layout");
 }
 
+/** The day and time a newsletter's scheduled for, or null if the day's missing or already gone. */
+function scheduleSlot(form: FormData, today: string) {
+  const date = isoDate(text(form, "date", 10));
+  if (!date || date < today) return null;
+  const time = text(form, "time", 5);
+  return { date, ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? { time } : {}) };
+}
+
+/** It's scheduled in Mailchimp (or wherever) to go out later. It counts as sent once that time comes. */
+export async function scheduleNewsletter(form: FormData) {
+  const session = await requireStaff();
+  const newsletter = text(form, "newsletter", 60);
+  if (!NEWSLETTERS.some((n) => n.key === newsletter)) return;
+  const today = londonToday();
+  const slot = scheduleSlot(form, today);
+  if (!slot) return;
+  await withPixel(
+    async () => addNewsletterSend({ id: crypto.randomUUID(), newsletter, ...slot, by: session.staff ?? session.username, at: new Date().toISOString() }, today),
+    { persist: true },
+  );
+  forgetNotionFeed();
+  revalidatePath("/team-access/", "layout");
+}
+
 /** The newsletter's gone to the client to look over: it waits for their OK. */
 export async function markNewsletterWaiting(form: FormData) {
   const session = await requireStaff();
@@ -427,18 +451,20 @@ export async function markNewsletterWaiting(form: FormData) {
   revalidatePath("/team-access/", "layout");
 }
 
-/** The client said yes ("approve", and it counts as sent today) or it's not happening ("drop"). */
+/** The client said yes ("approve", and it counts as sent today; "schedule", for later) or it's not happening ("drop"). */
 export async function settleNewsletterWaiting(form: FormData) {
   const session = await requireStaff();
   const id = text(form, "id", 60);
   const how = text(form, "how", 10);
   if (!id) return;
   const today = londonToday();
+  const slot = how === "schedule" ? scheduleSlot(form, today) : how === "approve" ? { date: today } : null;
+  if (!slot && how !== "drop") return;
   await withPixel(
     async () => {
       const item = removeNewsletterWaiting(id);
-      if (item && how === "approve") {
-        addNewsletterSend({ id: crypto.randomUUID(), newsletter: item.newsletter, date: today, by: session.staff ?? session.username, at: new Date().toISOString() }, today);
+      if (item && slot) {
+        addNewsletterSend({ id: crypto.randomUUID(), newsletter: item.newsletter, ...slot, by: session.staff ?? session.username, at: new Date().toISOString() }, today);
       }
     },
     { persist: true },
@@ -447,7 +473,7 @@ export async function settleNewsletterWaiting(form: FormData) {
   revalidatePath("/team-access/", "layout");
 }
 
-/** Take back a newsletter marked sent by mistake. */
+/** Take back a newsletter marked sent or scheduled by mistake. */
 export async function unmarkNewsletterSent(form: FormData) {
   await requireStaff();
   const id = text(form, "id", 60);

@@ -104,8 +104,12 @@ export function postsForDashboard(dashboardSlug: string | null | undefined, post
   return posts.filter((p) => names.has(p.slug));
 }
 
-/** One client newsletter that went out. */
-export type NewsletterSend = { id: string; newsletter: string; date: string; by: string; at: string };
+/**
+ * One client newsletter that went out, or is scheduled to: one dated in the
+ * future is scheduled, and counts as sent by itself once its time comes.
+ * time ("HH:MM", London) is only there if it was scheduled.
+ */
+export type NewsletterSend = { id: string; newsletter: string; date: string; time?: string; by: string; at: string };
 /** One newsletter sent to the client to look over, not approved yet. */
 export type NewsletterWaiting = { id: string; newsletter: string; since: string; by: string; at: string };
 export type NewsletterLog = { sends: NewsletterSend[]; waiting: NewsletterWaiting[]; setupDone: { key: string; by: string; at: string }[] };
