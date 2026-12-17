@@ -269,3 +269,50 @@ html body .mm-card:has(.mm-eyebrow) .btn-pink:hover {
   background: var(--mm-accent);
   color: #000;
 }
+
+
+/* Every "Get in Touch" / "Contact Us" button site-wide: black with teal outline and text, teal fill on hover (by request).
+   Digital Services "Explore Services" takes the salmon instead. */
+html body .mma-btn[href*="get-in-touch"],
+html body .mmw-btn[href*="get-in-touch"],
+html body .mds-btn[href*="get-in-touch"],
+html body .blog-intro .btn[href*="get-in-touch"],
+html body .mm-legal .mm-legal-btn[href*="get-in-touch"],
+html body .mm-meet-btn[href*="get-in-touch"],
+html body a:is(.aok-cta-btn, .aur-cta-btn, .evo-cta-btn, .lih-cta-btn, .orl-cta-btn, .pbk-cta-btn, .sdr-cta-btn, .vaa-cta-btn, .wal-cta-btn, .yvc-cta-btn)[href*="get-in-touch"],
+html body .mm-card:has(.mm-eyebrow) a[href*="get-in-touch"]:not(.btn-pink) {
+  border: 1px solid var(--mm-accent) !important;
+  background: #000 !important;
+  color: var(--mm-accent) !important;
+  font-weight: 700;
+}
+html body .mma-btn[href*="get-in-touch"]:hover,
+html body .mmw-btn[href*="get-in-touch"]:hover,
+html body .mds-btn[href*="get-in-touch"]:hover,
+html body .blog-intro .btn[href*="get-in-touch"]:hover,
+html body .mm-legal .mm-legal-btn[href*="get-in-touch"]:hover,
+html body .mm-meet-btn[href*="get-in-touch"]:hover,
+html body a:is(.aok-cta-btn, .aur-cta-btn, .evo-cta-btn, .lih-cta-btn, .orl-cta-btn, .pbk-cta-btn, .sdr-cta-btn, .vaa-cta-btn, .wal-cta-btn, .yvc-cta-btn)[href*="get-in-touch"]:hover,
+html body .mm-card:has(.mm-eyebrow) a[href*="get-in-touch"]:not(.btn-pink):hover {
+  border-color: var(--mm-accent) !important;
+  background: var(--mm-accent) !important;
+  color: #000 !important;
+}
+html body .mds-btn[href="#mds-switch"] {
+  border: 1px solid #ff808b !important;
+  background: #ff808b !important;
+  color: #fff !important;
+  font-weight: 700;
+}
+html body .mds-btn[href="#mds-switch"]:hover {
+  border-color: var(--mm-accent) !important;
+  background: var(--mm-accent) !important;
+  color: #000 !important;
+}
+
+/* Our Work: "Visit site" pills are salmon (by request); teal on card hover as before */
+html body .mmw-visit > span {
+  border-color: #ff808b;
+  background: #ff808b;
+  color: #fff;
+}
