@@ -3549,7 +3549,8 @@
   /* Teal accent (homepage only).
      Salmon is the star: big headlines and primary buttons.
      Teal points at things: secondary buttons (outlined), the Client Portal pill,
-     key stats, section labels, links, small icons, hover and active states.
+     key stats, section labels, links, hover and active states.
+     The footer social icons stay salmon.
      No large teal areas, and no big teal fill beside a salmon one. */
   :root {
     --mm-accent: #15C8B5;
@@ -3669,27 +3670,6 @@
 
   html body .mm-why-item::after {
     background: linear-gradient(90deg, var(--mm-accent), rgba(21, 200, 181, 0));
-  }
-
-  /* Footer social icons: outlined, so six in a row don't become a block of teal */
-  html body footer.wp-block-template-part .stk-7a717f7 .stk-block-icon-button .stk-button {
-    border: 1px solid var(--mm-accent) !important;
-    background: #000 !important;
-    box-shadow: none !important;
-  }
-
-  html body footer.wp-block-template-part .stk-7a717f7 .stk-button .stk--inner-svg svg:last-child,
-  html body footer.wp-block-template-part .stk-7a717f7 .stk-button .stk--inner-svg svg:last-child path {
-    fill: var(--mm-accent) !important;
-  }
-
-  html body footer.wp-block-template-part .stk-7a717f7 .stk-block-icon-button .stk-button:hover {
-    background: var(--mm-accent) !important;
-  }
-
-  html body footer.wp-block-template-part .stk-7a717f7 .stk-button:hover .stk--inner-svg svg:last-child,
-  html body footer.wp-block-template-part .stk-7a717f7 .stk-button:hover .stk--inner-svg svg:last-child path {
-    fill: #000 !important;
   }
 
   /* Small details */
