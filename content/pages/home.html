@@ -3544,3 +3544,139 @@
     display: none !important;
   }
 </style>
+
+<style>
+  /* Teal accent (homepage only). Teal = things you click, plus small live details.
+     Pink stays on the headlines, section labels and social icons. Remove this block to undo. */
+  :root {
+    --mm-accent: #15C8B5;
+    --mm-accent-hover: #11AD9D;
+  }
+
+  /* Buttons: black text, as white on teal can't be read */
+  html body .mm-dash-btn,
+  html body .mm-meet-btn,
+  html body .mm-work-btn,
+  html body .mobile-stack-btn,
+  html body .mm-wwd-btn,
+  html body .mm-cta-submit,
+  html body .mm-cta-link,
+  html body .mm-cta-quick a,
+  html body .mm-quote-more,
+  html body .header-contact-btn .stk-block-button .stk-button,
+  html body footer.wp-block-template-part .kb-adv-form-submit-button {
+    background: var(--mm-accent) !important;
+    color: #000 !important;
+  }
+
+  html body .header-contact-btn .stk-button .stk-button__inner-text {
+    color: #000 !important;
+  }
+
+  html body .mm-cta-quick a svg {
+    fill: #000 !important;
+  }
+
+  html body .mm-dash-btn:hover,
+  html body .mm-meet-btn:hover,
+  html body .mm-work-btn:hover,
+  html body .mobile-stack-btn:hover,
+  html body .mm-wwd-btn:hover,
+  html body .mm-cta-submit:hover,
+  html body .mm-cta-link:hover,
+  html body .mm-cta-quick a:hover,
+  html body .mm-quote-more:hover,
+  html body .header-contact-btn .stk-block-button .stk-button:hover,
+  html body footer.wp-block-template-part .kb-adv-form-submit-button:hover {
+    background: var(--mm-accent-hover) !important;
+    color: #000 !important;
+  }
+
+  /* Hero pair: the strategy call keeps its usual pink. View Our Work is solid
+     black, so the moving background doesn't show through, and fills teal on hover. */
+  html body .mm-hero .mm-btn-secondary {
+    border-color: var(--mm-accent);
+    background: #000;
+    color: var(--mm-accent);
+  }
+
+  html body .mm-hero .mm-btn-secondary:hover {
+    background: var(--mm-accent);
+    color: #000;
+  }
+
+  /* Contact section pairs, same as the hero: phone and Send Message are pink,
+     email and Discover Our Services are black with teal */
+  html body .mm-cta .mm-cta-quick a[href^="tel:"],
+  html body .mm-cta .mm-cta-submit {
+    background: #ff808b !important;
+    color: #fff !important;
+  }
+
+  html body .mm-cta .mm-cta-quick a[href^="tel:"]:hover,
+  html body .mm-cta .mm-cta-submit:hover {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  html body .mm-cta .mm-cta-quick a[href^="mailto:"],
+  html body .mm-cta .mm-cta-link {
+    border: 1px solid var(--mm-accent) !important;
+    background: #000 !important;
+    color: var(--mm-accent) !important;
+  }
+
+  html body .mm-cta .mm-cta-quick a[href^="mailto:"]:hover,
+  html body .mm-cta .mm-cta-link:hover {
+    background: var(--mm-accent) !important;
+    color: #000 !important;
+  }
+
+  html body .mm-cta .mm-cta-quick a svg {
+    fill: currentColor !important;
+  }
+
+  /* Menu and footer links on hover */
+  html body .wp-block-template-part .wp-block-navigation-item__content:hover,
+  html body .wp-block-template-part .wp-block-navigation-item__content:hover .wp-block-navigation-item__label,
+  html body .wp-block-template-part .wp-block-navigation-item__content:hover strong,
+  html body footer.wp-block-template-part a.mm-footer-company:hover {
+    color: var(--mm-accent);
+    text-decoration-color: var(--mm-accent);
+  }
+
+  /* Small details */
+  html body .mm-proof-dot,
+  html body .mm-quotes-stars {
+    color: var(--mm-accent) !important;
+  }
+
+  html body .mm-dash-pulse {
+    fill: var(--mm-accent);
+    filter: drop-shadow(0 0 6px var(--mm-accent));
+  }
+
+  /* These sections draw their tabs, year switch, progress bar, arrows and
+     form focus from --mm-pink, so only those parts are switched over */
+  html body .mm-dash-strip,
+  html body .mm-res-toggle,
+  html body .mm-quotes .is-running,
+  html body .mm-quote-prev,
+  html body .mm-quote-next,
+  html body .mm-cta input,
+  html body .mm-cta textarea,
+  html body .mm-cta select {
+    --mm-pink: var(--mm-accent);
+  }
+
+  html body #mm-yr-2025:checked ~ .mm-res-head label[for="mm-yr-2025"],
+  html body #mm-yr-2026:checked ~ .mm-res-head label[for="mm-yr-2026"] {
+    color: #000;
+  }
+
+  html body .mm-cta input:focus,
+  html body .mm-cta textarea:focus,
+  html body .mm-cta select:focus {
+    box-shadow: 0 0 0 4px rgba(21, 200, 181, 0.18);
+  }
+</style>
