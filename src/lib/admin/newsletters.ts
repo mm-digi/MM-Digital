@@ -61,6 +61,14 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 export const monthOf = (date: string) => date.slice(0, 7);
 export const monthName = (month: string) => MONTHS[Number(month.slice(5, 7)) - 1] ?? month;
 
+/** The time in London now, "HH:MM". */
+export const londonTime = (now = new Date()) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+
+/** Booked in to go out later, rather than already out. */
+export const isScheduled = (send: { date: string; time?: string }, today: string, time: string) =>
+  send.date > today || (send.date === today && !!send.time && send.time > time);
+
 /** The plan for a month, or null if this newsletter hasn't started by then. */
 export function planFor(n: Newsletter, month: string) {
   return [...n.plan].reverse().find((p) => p.from <= month) ?? null;

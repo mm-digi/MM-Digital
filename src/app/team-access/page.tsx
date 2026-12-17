@@ -514,9 +514,10 @@ export default async function TeamHQ({ searchParams }: Props) {
   if (!demo) {
     const nl = newsletterMonth(data.newsletters, data.today);
     const daysLeft = monthProgress(data.today).left;
-    if (nl.target && !nl.left) cat.push({ pose: "hearts", text: `Every newsletter’s gone out this month. I’ve subscribed to all of them. Twice.`, href: "#newsletters" });
+    if (nl.target && !nl.left && nl.scheduled) cat.push({ pose: "hearts", text: `Every newsletter’s sent or scheduled. They’ll send themselves while we nap.`, href: "#newsletters" });
+    else if (nl.target && !nl.left) cat.push({ pose: "hearts", text: `Every newsletter’s gone out this month. I’ve subscribed to all of them. Twice.`, href: "#newsletters" });
     else if (nl.left && daysLeft <= 7)
-      cat.push({ pose: "clipboard", text: `${plural(nl.left, "newsletter", "newsletters")} still to send and ${plural(daysLeft, "day", "days")} left this month. ${nl.rows.filter((r) => r.state !== "done" && r.perMonth).slice(0, 3).map((r) => r.n.client).join(", ")}, chop chop.`, href: "#newsletters" });
+      cat.push({ pose: "clipboard", text: `${plural(nl.left, "newsletter", "newsletters")} still to send and ${plural(daysLeft, "day", "days")} left this month. ${nl.rows.filter((r) => r.state !== "done" && r.state !== "booked" && r.perMonth).slice(0, 3).map((r) => r.n.client).join(", ")}, chop chop.`, href: "#newsletters" });
     else if (nl.behind.length) cat.push({ pose: "stars", text: `${nl.behind.map((r) => r.n.client).slice(0, 2).join(" and ")} ${nl.behind.length === 1 ? "is" : "are"} a newsletter behind. I could write one. It would mostly be about tuna.`, href: "#newsletters" });
   }
   const tomorrow = new Date(Date.parse(`${data.today}T12:00:00Z`) + 86400_000).toISOString().slice(0, 10);
