@@ -183,9 +183,7 @@ export function NewslettersCard({ log, today, demo }: { log: NewsletterLog; toda
                           ? `${r.sent.length} sent`
                           : r.state === "done"
                             ? `All ${r.perMonth} out ✓`
-                            : r.state === "booked"
-                              ? `${r.sent.length} of ${r.perMonth} · rest scheduled`
-                              : `${r.sent.length} of ${r.perMonth}${r.state === "behind" ? " · behind" : ""}`}
+                            : `${Math.min(r.sent.length + r.scheduled.length, r.perMonth)} of ${r.perMonth}${r.state === "behind" ? " · behind" : ""}`}
                       </span>
                     </div>
                     {r.n.note && <p className="ax-why">{r.n.note}</p>}
