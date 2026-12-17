@@ -74,6 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="stylesheet" href="/wp-assets/kadence-row.min.css" />
         <link rel="stylesheet" href="/wp-assets/navigation.min.css" />
         <link rel="stylesheet" href="/wp-assets/mm-fixes.min.css" />
+        <link rel="stylesheet" href="/wp-assets/mm-teal.min.css" />
       </head>
       <body>
         <JsonLd

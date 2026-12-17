@@ -17,6 +17,7 @@ export const STYLESHEETS = [
   "kadence-row",
   "navigation",
   "mm-fixes",
+  "mm-teal",
 ];
 
 const dir = path.join(process.cwd(), "public", "wp-assets");

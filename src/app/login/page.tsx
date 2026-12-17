@@ -86,7 +86,7 @@ function LoginForm() {
   return (
     <div className="px-5 py-10 sm:py-24">
       <div className="mx-auto max-w-md mm-card p-8">
-        <span className="eyebrow">Client Access</span>
+        <span className="eyebrow mm-eyebrow">Client Access</span>
         <h1 className="mt-3 font-serif text-4xl">Login</h1>
         <p className="mt-3 text-[#cfcfcf]">Sign in to view your live analytics dashboard.</p>
         <form onSubmit={onSubmit} action="/api/login/" method="post" className="mt-8 grid gap-4">

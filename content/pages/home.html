@@ -3546,23 +3546,14 @@
 </style>
 
 <style>
-  /* Teal accent (homepage only).
-     Salmon is the star: big headlines and primary buttons.
-     Teal points at things: secondary buttons (outlined), the Client Portal pill,
-     key stats, section labels, links, hover and active states.
-     The footer social icons stay salmon.
-     No large teal areas, and no big teal fill beside a salmon one. */
-  :root {
-    --mm-accent: #15C8B5;
-    --mm-accent-hover: #11AD9D;
-  }
+  /* Teal accent, homepage parts. The rule itself, the colours and the header and
+     footer are in public/wp-assets/mm-teal.css. */
 
   /* Primary buttons stay salmon, and turn teal on hover */
   html body .mm-hero .mm-btn-primary,
   html body .mm-meet-btn,
   html body .mm-cta .mm-cta-submit,
-  html body .mm-cta .mm-cta-quick a[href^="tel:"],
-  html body footer.wp-block-template-part .kb-adv-form-submit-button {
+  html body .mm-cta .mm-cta-quick a[href^="tel:"] {
     background: #ff808b !important;
     color: #fff !important;
   }
@@ -3582,28 +3573,10 @@
     color: var(--mm-accent) !important;
   }
 
-  /* Client Portal pill: black text, white on hover */
-  html body .header-contact-btn .stk-block-button .stk-button {
-    background: var(--mm-accent) !important;
-  }
-
-  html body .header-contact-btn .stk-button .stk-button__inner-text {
-    color: #000 !important;
-  }
-
-  html body .header-contact-btn .stk-button:hover .stk-button__inner-text {
-    color: #fff !important;
-  }
-
-  html body .header-contact-btn .stk-block-button .stk-button:hover {
-    background: var(--mm-accent-hover) !important;
-  }
-
   html body .mm-hero .mm-btn-primary:hover,
   html body .mm-meet-btn:hover,
   html body .mm-cta .mm-cta-submit:hover,
   html body .mm-cta .mm-cta-quick a[href]:hover,
-  html body footer.wp-block-template-part .kb-adv-form-submit-button:hover,
   html body .mm-hero .mm-btn-secondary:hover,
   html body .mm-dash-btn:hover,
   html body .mm-work-btn:hover,
@@ -3627,9 +3600,7 @@
   html body .mm-wwd-eyebrow,
   html body .mm-quotes-eyebrow,
   html body .mm-why-eyebrow,
-  html body .mm-cta-eyebrow,
-  html body footer.wp-block-template-part p.has-primary-color,
-  html body footer.wp-block-template-part p.has-primary-color strong {
+  html body .mm-cta-eyebrow {
     color: var(--mm-accent) !important;
   }
 
@@ -3654,15 +3625,7 @@
     border-color: rgba(21, 200, 181, 0.5);
   }
 
-  /* Menu, footer and service links on hover */
-  html body .wp-block-template-part .wp-block-navigation-item__content:hover,
-  html body .wp-block-template-part .wp-block-navigation-item__content:hover .wp-block-navigation-item__label,
-  html body .wp-block-template-part .wp-block-navigation-item__content:hover strong,
-  html body footer.wp-block-template-part a.mm-footer-company:hover {
-    color: var(--mm-accent);
-    text-decoration-color: var(--mm-accent);
-  }
-
+  /* Service links on hover */
   html body .mm-wwd-item:hover h3,
   html body .mm-why-item:hover h3 {
     color: var(--mm-accent);

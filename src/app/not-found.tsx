@@ -12,7 +12,7 @@ export default function NotFound() {
   return (
     <div className="px-5 py-16 sm:py-28">
       <div className="mx-auto max-w-xl mm-card p-8 text-center sm:p-12">
-        <span className="eyebrow">404</span>
+        <span className="eyebrow mm-eyebrow">404</span>
         <h1 className="mt-3 font-serif text-4xl sm:text-5xl">Page not found</h1>
         <p className="mt-4 text-[#cfcfcf]">
           The page you’re looking for has moved or no longer exists.
