@@ -701,6 +701,57 @@ export default async function TeamHQ({ searchParams }: Props) {
 
       <div className="ax-layout ax-level">
         <div className="ax-main">
+          <section id="nudges" className="ax-card ax-section">
+            <div className="ax-head">
+              <h2>Who needs a nudge</h2>
+              <p>No reply in a week, or gone quiet</p>
+            </div>
+            <div className="ax-list">
+              {nudges.length === 0 && (
+                <div className="ax-empty">
+                  <span>😇</span>
+                  {emptyLine("checkins", data.today)}
+                </div>
+              )}
+              {nudges.slice(0, NUDGES_SHOWN).map((c) => (
+                <NudgeItem key={c.id} c={c} />
+              ))}
+              {nudges.length > NUDGES_SHOWN && (
+                <details className="ax-more">
+                  <summary className="ax-btn ax-btn-sm">
+                    Show {nudges.length - NUDGES_SHOWN} more ▾
+                  </summary>
+                  <div className="ax-list" style={{ marginTop: 10 }}>
+                    {nudges.slice(NUDGES_SHOWN).map((c) => (
+                      <NudgeItem key={c.id} c={c} />
+                    ))}
+                  </div>
+                </details>
+              )}
+              {soon.length > 0 && (
+                <>
+                  <p className="ax-why" style={{ marginTop: 10 }}>Coming up</p>
+                  {soon.map((c) => {
+                    const w = nudgeWords(c, c.followUp!);
+                    return (
+                      <div key={c.id} className="ax-item is-soon">
+                        <Face slug={w.actor} />
+                        <div>
+                          <p className="ax-say" style={{ fontSize: 17 }}>
+                            <a href={`/team-access/clients/${c.id}/`}>{w.say}</a>
+                          </p>
+                          <p className="ax-why">{w.why}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <div className="ax-side">
           <section id="fires" className="ax-card ax-section">
             <div className="ax-head">
               <h2>Urgent</h2>
@@ -766,57 +817,6 @@ export default async function TeamHQ({ searchParams }: Props) {
         <aside className="ax-side">
           <ExerciseBreak />
         </aside>
-      </div>
-
-      <div className="ax-main">
-        <section id="nudges" className="ax-card ax-section">
-          <div className="ax-head">
-            <h2>Who needs a nudge</h2>
-            <p>No reply in a week, or gone quiet</p>
-          </div>
-          <div className="ax-list">
-            {nudges.length === 0 && (
-              <div className="ax-empty">
-                <span>😇</span>
-                {emptyLine("checkins", data.today)}
-              </div>
-            )}
-            {nudges.slice(0, NUDGES_SHOWN).map((c) => (
-              <NudgeItem key={c.id} c={c} />
-            ))}
-            {nudges.length > NUDGES_SHOWN && (
-              <details className="ax-more">
-                <summary className="ax-btn ax-btn-sm">
-                  Show {nudges.length - NUDGES_SHOWN} more ▾
-                </summary>
-                <div className="ax-list" style={{ marginTop: 10 }}>
-                  {nudges.slice(NUDGES_SHOWN).map((c) => (
-                    <NudgeItem key={c.id} c={c} />
-                  ))}
-                </div>
-              </details>
-            )}
-            {soon.length > 0 && (
-              <>
-                <p className="ax-why" style={{ marginTop: 10 }}>Coming up</p>
-                {soon.map((c) => {
-                  const w = nudgeWords(c, c.followUp!);
-                  return (
-                    <div key={c.id} className="ax-item is-soon">
-                      <Face slug={w.actor} />
-                      <div>
-                        <p className="ax-say" style={{ fontSize: 17 }}>
-                          <a href={`/team-access/clients/${c.id}/`}>{w.say}</a>
-                        </p>
-                        <p className="ax-why">{w.why}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </>
-            )}
-          </div>
-        </section>
       </div>
 
       <section id="meetings" className="ax-card ax-section ax-meetings">
