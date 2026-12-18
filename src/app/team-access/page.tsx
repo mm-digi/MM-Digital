@@ -597,27 +597,71 @@ export default async function TeamHQ({ searchParams }: Props) {
         </div>
       )}
 
-      <div className="ax-stats">
-        <a href="#nudges" className={`ax-stat ${nudges.length ? "is-hot" : ""}`}>
-          <span className="ax-stat-emoji">📬</span>
-          <span className="ax-stat-num">{nudges.length}</span>
-          <span className="ax-stat-label">to nudge</span>
-        </a>
-        <a href="#fires" className={`ax-stat ${fires.length ? "is-hot" : ""}`}>
-          <span className="ax-stat-emoji">🔥</span>
-          <span className="ax-stat-num">{fires.length}</span>
-          <span className="ax-stat-label">urgent</span>
-        </a>
-        <a href="#meetings" className="ax-stat">
-          <span className="ax-stat-emoji">📅</span>
-          <span className="ax-stat-num">{meetingsThisWeek.length}</span>
-          <span className="ax-stat-label">meetings this week</span>
-        </a>
-        <a href="#overdue" className="ax-stat">
-          <span className="ax-stat-emoji">⏰</span>
-          <span className="ax-stat-num">{data.overdue.length}</span>
-          <span className="ax-stat-label">overdue tasks</span>
-        </a>
+      <div id="todos" className="ax-todo">
+        {params.todo && (
+          <p className="ax-banner good">
+            ✅ “{params.todo}” is on {params.todoFor === "you" ? "your" : `${params.todoFor}’s`} list in Notion. One less thing to remember.
+          </p>
+        )}
+        {params.todoError && <p className="ax-banner bad">😬 Notion didn’t take that to-do: {params.todoError}</p>}
+        <div className="ax-stats">
+          <a href="#nudges" className={`ax-stat ${nudges.length ? "is-hot" : ""}`}>
+            <span className="ax-stat-emoji">📬</span>
+            <span className="ax-stat-num">{nudges.length}</span>
+            <span className="ax-stat-label">to nudge</span>
+          </a>
+          <a href="#fires" className={`ax-stat ${fires.length ? "is-hot" : ""}`}>
+            <span className="ax-stat-emoji">🔥</span>
+            <span className="ax-stat-num">{fires.length}</span>
+            <span className="ax-stat-label">urgent</span>
+          </a>
+          <a href="#meetings" className="ax-stat">
+            <span className="ax-stat-emoji">📅</span>
+            <span className="ax-stat-num">{meetingsThisWeek.length}</span>
+            <span className="ax-stat-label">meetings this week</span>
+          </a>
+          <a href="#overdue" className="ax-stat">
+            <span className="ax-stat-emoji">⏰</span>
+            <span className="ax-stat-num">{data.overdue.length}</span>
+            <span className="ax-stat-label">overdue tasks</span>
+          </a>
+          <details className="ax-todo-add" open={Boolean(params.todoError)}>
+            <summary className="ax-btn ax-btn-sm ax-btn-pink">＋ Add a to-do</summary>
+            <form action={addTodo} className="ax-form ax-card">
+              <input className="ax-input" name="title" required maxLength={200} placeholder="What needs doing? e.g. Send Oriels the December report" />
+              <div className="ax-form-2">
+                <select className="ax-select" name="assignee_slug" defaultValue={me && me !== "max" ? me : "tash"} required>
+                  {STAFF.filter((s) => s.slug !== "max").map((s) => (
+                    <option key={s.slug} value={s.slug}>{s.slug === me ? `${s.name} (me)` : s.name}</option>
+                  ))}
+                </select>
+                <select className="ax-select" name="client_id" defaultValue="">
+                  <option value="">Which client? (optional)</option>
+                  {data.clients.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="ax-form-2">
+                <label className="ax-label">
+                  Due <small>(optional)</small>
+                  <input className="ax-input" type="date" name="due_date" />
+                </label>
+                <label className="ax-label">
+                  Priority
+                  <select className="ax-select" name="priority" defaultValue="Medium">
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                  </select>
+                </label>
+              </div>
+              <textarea className="ax-textarea" name="detail" maxLength={2000} placeholder="Any details (optional)" style={{ minHeight: 70 }} />
+              <p className="ax-why">It goes straight into their Notion task tracker.</p>
+              <div className="ax-row"><Submit className="ax-btn ax-btn-pink" busy="Writing it in Notion…" close>✅ Add it</Submit><Cancel /></div>
+            </form>
+          </details>
+        </div>
       </div>
 
       <section className="ax-today" aria-label="Today, person by person">
@@ -647,51 +691,6 @@ export default async function TeamHQ({ searchParams }: Props) {
             )}
           </div>
         ))}
-      </section>
-
-      <section id="todos" className="ax-card ax-section ax-todo">
-        {params.todo && (
-          <p className="ax-banner good">
-            ✅ “{params.todo}” is on {params.todoFor === "you" ? "your" : `${params.todoFor}’s`} list in Notion. One less thing to remember.
-          </p>
-        )}
-        {params.todoError && <p className="ax-banner bad">😬 Notion didn’t take that to-do: {params.todoError}</p>}
-        <details open={Boolean(params.todoError)}>
-          <summary className="ax-btn ax-btn-sm">＋ Add a to-do</summary>
-          <form action={addTodo} className="ax-form" style={{ marginTop: 14 }}>
-            <input className="ax-input" name="title" required maxLength={200} placeholder="What needs doing? e.g. Send Oriels the December report" />
-            <div className="ax-form-2">
-              <select className="ax-select" name="assignee_slug" defaultValue={me && me !== "max" ? me : "tash"} required>
-                {STAFF.filter((s) => s.slug !== "max").map((s) => (
-                  <option key={s.slug} value={s.slug}>{s.slug === me ? `${s.name} (me)` : s.name}</option>
-                ))}
-              </select>
-              <select className="ax-select" name="client_id" defaultValue="">
-                <option value="">Which client? (optional)</option>
-                {data.clients.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="ax-form-2">
-              <label className="ax-label">
-                Due <small>(optional)</small>
-                <input className="ax-input" type="date" name="due_date" />
-              </label>
-              <label className="ax-label">
-                Priority
-                <select className="ax-select" name="priority" defaultValue="Medium">
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
-                </select>
-              </label>
-            </div>
-            <textarea className="ax-textarea" name="detail" maxLength={2000} placeholder="Any details (optional)" style={{ minHeight: 70 }} />
-            <p className="ax-why">It goes straight into their Notion task tracker.</p>
-            <div className="ax-row"><Submit className="ax-btn ax-btn-pink" busy="Writing it in Notion…" close>✅ Add it</Submit><Cancel /></div>
-          </form>
-        </details>
       </section>
 
       <div className="ax-fun">
