@@ -47,10 +47,19 @@ export const NEWSLETTERS: Newsletter[] = [
   },
   { key: "oriels", client: "Oriels", owner: "mariette", platform: "Mailchimp", plan: [{ from: "2026-01", perMonth: 2 }] },
   { key: "captrad", client: "Captrad", owner: "natasha", plan: [{ from: "2026-01", perMonth: 2 }] },
+  {
+    key: "tors",
+    client: "Tors",
+    owner: "tash",
+    plan: [
+      { from: "2026-12", perMonth: 1 },
+      { from: "2027-01", perMonth: 2 },
+    ],
+    note: "Goes up to 2 a month in January",
+  },
   // Starting in January, details to be confirmed.
   { key: "waldrons", client: "Waldron’s", owner: "mariette", plan: [{ from: "2027-01", perMonth: null }] },
   { key: "vaala", client: "Vaala", owner: "mariette", plan: [{ from: "2027-01", perMonth: null }] },
-  { key: "tors", client: "Tors", owner: "tash", plan: [{ from: "2027-01", perMonth: 2 }] },
   { key: "bastion", client: "Bastion", owner: "natasha", plan: [{ from: "2027-01", perMonth: null }] },
   { key: "my-private-gp", client: "My Private GP", owner: "natasha", plan: [{ from: "2027-01", perMonth: null }] },
   { key: "mm-digi", client: "MM Digi", owner: "tash", platform: "Mailchimp", plan: [{ from: "2027-01", perMonth: 1 }], note: "Monthly marketing newsletter" },
