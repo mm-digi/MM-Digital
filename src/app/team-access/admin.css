@@ -550,6 +550,9 @@
 .ax-meetings .ax-meet > form { margin-left: 0 !important; }
 .ax-meetings .ax-meet-edit, .ax-meetings .ax-cancelled-note { margin: 0 0 6px; }
 
+/* Urgent and the exercise break side by side, the same height */
+@media (min-width: 1001px) { .ax-level > * > .ax-card { flex: 1 0 auto; } }
+
 /* Hall of Silence and Overdue side by side when there are no blogs to sit beside */
 .ax-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; align-items: start; }
 .ax-pair .ax-section { margin-top: 0; }
